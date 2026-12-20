@@ -738,12 +738,15 @@ html.now-playing-open body {
 
 .home-shelf-card {
     flex: 0 0 8.5rem;
+    width: 8.5rem;
+    min-width: 0;
     scroll-snap-align: start;
 }
 
 .home-shelf-card__button {
     display: flex;
     width: 100%;
+    min-width: 0;
     flex-direction: column;
     gap: 0.15rem;
     text-align: left;
@@ -813,6 +816,7 @@ html.now-playing-open body {
 
 .home-shelf-card__title,
 .home-shelf-card__artist {
+    max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
