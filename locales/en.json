@@ -1033,7 +1033,7 @@
   "queue.move_to_end": "Move to end",
   "queue.next_chip": "Next",
   "queue.played_count": "Played ({count})",
-  "queue.tap_hold_hint": "Tap a song for options · hold and drag to reorder",
+  "queue.tap_hold_hint": "Tap for options · drag ≡ to reorder · swipe left to remove",
   "queue.reaction_heart": "Heart",
   "queue.reaction_santa": "Santa",
   "queue.reaction_gift": "Gift",
@@ -1073,5 +1073,9 @@
   "home.added": "Added: {title}",
   "home.add_song": "Add {title}",
   "common.undo": "Undo",
-  "home.removed": "Removed from queue"
+  "home.removed": "Removed from queue",
+  "queue.songs_count_one": "1 song",
+  "queue.songs_count": "{count} songs",
+  "queue.minutes_total": "~{minutes} min",
+  "queue.drag_handle": "Reorder {title} (drag, or arrow keys)"
 }

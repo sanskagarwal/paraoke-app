@@ -1033,7 +1033,7 @@
   "queue.move_to_end": "Placer à la fin",
   "queue.next_chip": "Suivant",
   "queue.played_count": "Jouées ({count})",
-  "queue.tap_hold_hint": "Touchez un titre pour les options · maintenez et glissez pour réordonner",
+  "queue.tap_hold_hint": "Touchez pour les options · glissez ≡ pour réordonner · balayez à gauche pour retirer",
   "queue.reaction_heart": "Cœur",
   "queue.reaction_santa": "Père Noël",
   "queue.reaction_gift": "Cadeau",
@@ -1073,5 +1073,9 @@
   "home.added": "Ajoutée : {title}",
   "home.add_song": "Ajouter {title}",
   "common.undo": "Annuler",
-  "home.removed": "Retirée de la file"
+  "home.removed": "Retirée de la file",
+  "queue.songs_count_one": "1 chanson",
+  "queue.songs_count": "{count} chansons",
+  "queue.minutes_total": "~{minutes} min",
+  "queue.drag_handle": "Déplacer {title} (glisser ou flèches)"
 }

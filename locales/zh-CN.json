@@ -1033,7 +1033,7 @@
   "queue.move_to_end": "移到最后",
   "queue.next_chip": "下一首",
   "queue.played_count": "已播放（{count}）",
-  "queue.tap_hold_hint": "点按歌曲查看选项 · 长按拖动可排序",
+  "queue.tap_hold_hint": "点按查看选项 · 拖动 ≡ 调整顺序 · 左滑移除",
   "queue.reaction_heart": "爱心",
   "queue.reaction_santa": "圣诞老人",
   "queue.reaction_gift": "礼物",
@@ -1073,5 +1073,9 @@
   "home.added": "已添加：{title}",
   "home.add_song": "添加 {title}",
   "common.undo": "撤销",
-  "home.removed": "已从队列移除"
+  "home.removed": "已从队列移除",
+  "queue.songs_count_one": "1 首歌",
+  "queue.songs_count": "{count} 首歌",
+  "queue.minutes_total": "约 {minutes} 分钟",
+  "queue.drag_handle": "调整 {title} 的顺序（拖动或方向键）"
 }

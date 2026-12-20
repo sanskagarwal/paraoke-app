@@ -410,6 +410,7 @@ class QueueItemResponse(BaseModel):
     is_karaoke: bool
     status: QueueStatus
     thumbnail: Optional[str] = None
+    duration_seconds: Optional[int] = None
     media_path: Optional[str] = None
     lyrics_path: Optional[str] = None
     vocals_path: Optional[str] = None

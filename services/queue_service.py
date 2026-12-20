@@ -1009,6 +1009,7 @@ class QueueService:
             is_karaoke=bool(item.requested_karaoke),
             status=QueueStatus(item.status),
             thumbnail=self._thumbnail_for_media(media_path, media.youtube_id),
+            duration_seconds=media.duration_seconds,
             media_path=media_path,
             lyrics_path=None if media.lyrics_hidden else lyrics_path,
             vocals_path=vocals_path,

@@ -53,7 +53,7 @@ function updateQueueDisplay(queue) {
         return;
     }
 
-    if (queueDragState) {
+    if (queueDragState || queueSwipe?.active) {
         queueRenderPendingAfterDrag = true;
         return;
     }
@@ -63,13 +63,30 @@ function updateQueueDisplay(queue) {
     const hint = canEditQueue && layout.upcoming.length > 1
         ? `<p class="px-1 text-[11px] text-on-surface-variant/70">${escapeHtml(t('queue.tap_hold_hint'))}</p>`
         : '';
+    const waiting = [...layout.upcoming, ...layout.failed];
+    const focusedHandleId = queueList.contains(document.activeElement) ? document.activeElement.dataset?.dragHandle : null;
     queueList.innerHTML = `
+        ${layout.playing.length ? `<p class="queue-section-label">${escapeHtml(t('queue.now_playing'))}</p>` : ''}
         ${layout.playing.map((item) => renderQueueStageItem(item, layout)).join('')}
-        ${layout.upcoming.length || layout.failed.length ? `<p class="queue-section-label">${escapeHtml(t('queue.up_next'))}</p>${hint}` : ''}
-        ${layout.upcoming.map((item) => renderQueueStageItem(item, layout)).join('')}
-        ${layout.failed.map((item) => renderQueueStageItem(item, layout)).join('')}`;
+        ${waiting.length ? `<div class="queue-section-header"><p class="queue-section-label">${escapeHtml(t('queue.up_next'))}</p><span class="queue-section-meta">${escapeHtml(upNextSummary(layout.upcoming))}</span></div>${hint}` : ''}
+        ${waiting.map((item) => renderQueueStageItem(item, layout)).join('')}`;
     window.KaraokeTaskProgress?.sync(queueList);
+    if (focusedHandleId) {
+        queueList.querySelector(`[data-drag-handle="${focusedHandleId}"]`)?.focus();
+    }
+    restoreQueueSwipeState();
     updateNowProgressUi();
+}
+
+// "6 songs · ~24 min" — total length of songs still to come.
+function upNextSummary(upcoming) {
+    const count = upcoming.length;
+    const parts = [count === 1 ? t('queue.songs_count_one') : t('queue.songs_count', { count })];
+    const seconds = upcoming.reduce((total, item) => total + (Number(item.duration_seconds) || 0), 0);
+    if (seconds >= 60) {
+        parts.push(t('queue.minutes_total', { minutes: Math.round(seconds / 60) }));
+    }
+    return parts.join(' · ');
 }
 
 // Upcoming songs keep queue order; failed ones are shown last since they can't play.
@@ -90,18 +107,26 @@ function getQueueLayout(queue) {
     };
 }
 
+// What a left swipe reveals on a row, if anything.
+function getQueueSwipeAction(item) {
+    if (item.status === 'playing') {
+        return null;
+    }
+    if (item.can_cancel_task) {
+        return { icon: 'close', label: t('queue.cancel_task'), run: (button) => cancelTask(item.task_id, button) };
+    }
+    if (item.can_remove) {
+        return { icon: 'delete', label: t('queue.remove'), run: () => removeSong(item.id) };
+    }
+    return null;
+}
+
 function renderQueueStageItem(item, layout) {
     const isPlaying = item.status === 'playing';
     const isFailed = item.status === 'failed';
     const isProcessing = ['downloading', 'processing'].includes(item.status);
     const thumbnail = escapeHtml(appUrl(item.thumbnail || '/static/karaoke-icon.png'));
-    const upcomingIndex = layout.upcomingIndexById.get(String(item.id));
     const canReorder = canEditQueue && !isPlaying && !isFailed;
-    const moveControls = canReorder ? `
-        <div class="queue-move-controls">
-            <button id="queue-move-up-${item.id}" class="queue-move-button" onclick="moveSongStep('${item.id}', -1)" ${upcomingIndex === 0 ? 'disabled' : ''} title="${escapeHtml(t('queue.move_up'))}" aria-label="${escapeHtml(t('queue.move_up'))}"><span class="material-symbols-outlined text-[16px]">keyboard_arrow_up</span></button>
-            <button id="queue-move-down-${item.id}" class="queue-move-button" onclick="moveSongStep('${item.id}', 1)" ${upcomingIndex === layout.upcoming.length - 1 ? 'disabled' : ''} title="${escapeHtml(t('queue.move_down'))}" aria-label="${escapeHtml(t('queue.move_down'))}"><span class="material-symbols-outlined text-[16px]">keyboard_arrow_down</span></button>
-        </div>` : '';
     let statusHtml = '';
     if (isProcessing) {
         statusHtml = renderQueueProgressBlock(item);
@@ -111,22 +136,32 @@ function renderQueueStageItem(item, layout) {
         statusHtml = `<span class="queue-status-chip queue-status-next"><span class="material-symbols-outlined text-[13px]">skip_next</span>${escapeHtml(t('queue.next_chip'))}</span>`;
     }
     const isMine = isMyQueueItem(item);
-    const lyricsLinkHtml = isPlaying ? `
-                <a href="${escapeHtml(appUrl('/queue/lyrics'))}" class="mt-2 inline-flex min-h-10 items-center gap-1 rounded-full bg-primary/15 px-3 text-xs font-bold text-primary transition-all active:scale-95"><span class="material-symbols-outlined text-base">lyrics</span>${escapeHtml(t('queue.lyrics_on_phone'))}</a>` : '';
-    const progressHtml = isPlaying ? renderNowProgressHtml() : '';
+    const who = isMine
+        ? `<span class="queue-mine-chip">${escapeHtml(t('queue.you'))}</span>`
+        : (item.requested_by_name ? escapeHtml(item.requested_by_name) : '');
+    const subtitle = [who, item.artist ? escapeHtml(item.artist) : ''].filter(Boolean).join('<span aria-hidden="true"> · </span>');
+    const duration = Number(item.duration_seconds) > 0 && !isProcessing
+        ? `<span class="queue-row-duration">${formatClock(Number(item.duration_seconds))}</span>`
+        : '';
+    const handle = canReorder
+        ? `<button type="button" class="queue-drag-handle" data-drag-handle="${item.id}" aria-label="${escapeHtml(t('queue.drag_handle', { title: item.title }))}" title="${escapeHtml(t('queue.drag_handle', { title: item.title }))}"><span class="material-symbols-outlined">drag_indicator</span></button>`
+        : '';
+    const swipeAction = getQueueSwipeAction(item);
+    const swipeHtml = swipeAction
+        ? `<button type="button" class="queue-swipe-action" data-swipe-action tabindex="-1" aria-hidden="true"><span class="material-symbols-outlined">${swipeAction.icon}</span><span class="queue-swipe-action__label">${escapeHtml(swipeAction.label)}</span></button>`
+        : '';
     const isTappable = getQueueItemActions(item, layout).length > 0;
     return `
-        <article class="queue-item queue-stage-item ${isPlaying ? 'queue-stage-item-playing' : ''} ${isMine ? 'is-mine' : ''} ${isFailed ? 'opacity-70' : ''} ${isTappable ? 'cursor-pointer' : ''}" data-id="${item.id}" data-media-id="${item.media_id ?? ''}" data-task-id="${item.task_id ?? ''}" data-status="${item.status}" data-draggable="${canReorder ? 'true' : 'false'}" data-processing-progress="${item.processing_progress ?? ''}" data-processing-label="${escapeHtml(item.processing_label || '')}">
-            ${moveControls}
-            <div class="queue-cover ${isPlaying ? 'queue-cover-playing' : ''}"><img src="${thumbnail}" alt="" draggable="false" class="pointer-events-none h-full w-full object-cover" onerror="this.parentElement.innerHTML='<span class=\\'material-symbols-outlined text-2xl text-on-surface-variant\\'>music_note</span>'"></div>
-            <div class="min-w-0 flex-1">
-                <div class="flex min-w-0 items-center gap-2">
-                    ${isPlaying ? '<span class="queue-playing-equalizer" aria-label="' + escapeHtml(t('queue.playing')) + '"><span></span><span></span><span></span></span>' : ''}
-                    <h4 class="truncate font-headline text-base font-bold text-on-surface sm:text-lg">${escapeHtml(item.title)}</h4>
-                    ${isPlaying ? `<span class="queue-status-chip queue-status-playing">${escapeHtml(t('queue.playing'))}</span>` : ''}
+        <article class="queue-item queue-stage-item queue-row ${isPlaying ? 'queue-stage-item-playing' : ''} ${isMine ? 'is-mine' : ''} ${isFailed ? 'opacity-70' : ''} ${isTappable ? 'cursor-pointer' : ''}" data-id="${item.id}" data-media-id="${item.media_id ?? ''}" data-task-id="${item.task_id ?? ''}" data-status="${item.status}" data-draggable="${canReorder ? 'true' : 'false'}" data-swipe="${swipeAction ? 'true' : 'false'}" data-processing-progress="${item.processing_progress ?? ''}" data-processing-label="${escapeHtml(item.processing_label || '')}">
+            ${swipeHtml}
+            <div class="queue-row__body">
+                <div class="queue-cover ${isPlaying ? 'queue-cover-playing' : ''}"><img src="${thumbnail}" alt="" draggable="false" class="pointer-events-none h-full w-full object-cover" onerror="this.parentElement.innerHTML='<span class=\\'material-symbols-outlined text-2xl text-on-surface-variant\\'>music_note</span>'">${isPlaying ? `<span class="queue-playing-equalizer queue-cover-equalizer" aria-label="${escapeHtml(t('queue.playing'))}"><span></span><span></span><span></span></span>` : ''}</div>
+                <div class="min-w-0 flex-1">
+                    <h4 class="queue-row-title">${escapeHtml(item.title)}</h4>
+                    ${subtitle ? `<p class="queue-row-subtitle">${subtitle}</p>` : ''}
+                    ${statusHtml}
                 </div>
-                ${isMine ? `<p class="mt-1"><span class="queue-mine-chip">${escapeHtml(t('queue.you'))}</span></p>` : item.requested_by_name ? `<p class="mt-0.5 truncate text-sm text-on-surface-variant">${escapeHtml(item.requested_by_name)}</p>` : item.artist ? `<p class="mt-0.5 truncate text-sm text-on-surface-variant">${escapeHtml(item.artist)}</p>` : ''}
-                ${progressHtml}${statusHtml}${lyricsLinkHtml}
+                ${duration || handle ? `<div class="queue-row-trailing">${duration}${handle}</div>` : ''}
             </div>
         </article>`;
 }
@@ -281,11 +316,20 @@ function handleQueueDragPointerDown(event) {
         return;
     }
     const row = event.target.closest('.queue-stage-item[data-draggable="true"]');
-    if (!row || event.target.closest('button, a')) {
+    if (!row) {
         return;
     }
     cancelQueueDragPending();
     const pending = { row, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY };
+    // The ≡ handle drags straight away; the rest of the row needs a long press so it can still scroll and swipe.
+    if (event.target.closest('[data-drag-handle]')) {
+        event.preventDefault();
+        startQueueDrag(pending);
+        return;
+    }
+    if (event.target.closest('button, a')) {
+        return;
+    }
     pending.timer = setTimeout(() => {
         if (queueDragPending === pending) {
             queueDragPending = null;
@@ -408,6 +452,14 @@ async function finishQueueDrag(event) {
 
 if (queueList) {
     queueList.addEventListener('pointerdown', handleQueueDragPointerDown);
+    queueList.addEventListener('keydown', (event) => {
+        const handle = event.target.closest('[data-drag-handle]');
+        if (!handle || !['ArrowUp', 'ArrowDown'].includes(event.key)) {
+            return;
+        }
+        event.preventDefault();
+        moveSongStep(handle.dataset.dragHandle, event.key === 'ArrowUp' ? -1 : 1);
+    });
     queueList.addEventListener('contextmenu', (event) => {
         if (queueDragPending || queueDragState) event.preventDefault();
     });

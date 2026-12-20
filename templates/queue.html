@@ -697,7 +697,7 @@
 </script>
 <script src="{{ static_asset_url('/static/xmas_icons.js') }}"></script>
 {# Classic scripts sharing one global scope; main.js must stay last. #}
-{% for name in ["core", "add-song", "search", "queue-list", "socket", "remote", "live-events", "history", "reactions", "now-playing", "shelves", "main"] %}
+{% for name in ["core", "add-song", "search", "queue-list", "queue-swipe", "socket", "remote", "live-events", "history", "reactions", "now-playing", "shelves", "main"] %}
 <script src="{{ static_asset_url('/static/queue/' ~ name ~ '.js') }}"></script>
 {% endfor %}
 <script>

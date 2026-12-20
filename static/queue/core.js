@@ -172,6 +172,9 @@ let queueDragState = null;
 let queueDragPending = null;
 let queueRenderPendingAfterDrag = false;
 let queueSuppressNextClick = false;
+// Row being swiped (queue-swipe.js) and the row left open with its Remove button showing.
+let queueSwipe = null;
+let queueSwipeOpenId = null;
 let queueStateLoaded = false;
 let refreshInterval = null;
 let queueRecoveryTimeout = null;

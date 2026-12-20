@@ -1033,7 +1033,7 @@
   "queue.move_to_end": "Mover al final",
   "queue.next_chip": "Siguiente",
   "queue.played_count": "Reproducidas ({count})",
-  "queue.tap_hold_hint": "Toca una canción para ver opciones · mantén y arrastra para reordenar",
+  "queue.tap_hold_hint": "Toca para opciones · arrastra ≡ para reordenar · desliza a la izquierda para quitar",
   "queue.reaction_heart": "Corazón",
   "queue.reaction_santa": "Papá Noel",
   "queue.reaction_gift": "Regalo",
@@ -1073,5 +1073,9 @@
   "home.added": "Añadida: {title}",
   "home.add_song": "Añadir {title}",
   "common.undo": "Deshacer",
-  "home.removed": "Quitada de la cola"
+  "home.removed": "Quitada de la cola",
+  "queue.songs_count_one": "1 canción",
+  "queue.songs_count": "{count} canciones",
+  "queue.minutes_total": "~{minutes} min",
+  "queue.drag_handle": "Reordenar {title} (arrastra o usa las flechas)"
 }

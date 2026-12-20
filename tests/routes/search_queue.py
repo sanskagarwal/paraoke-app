@@ -1397,6 +1397,7 @@ def test_add_to_queue_with_media_item_id(client):
             title="Local Track",
             artist="Local Artist",
             media_path="/media/local-abc.mp4",
+            duration_seconds=245,
             missing=False,
         )
         db.add(media)
@@ -1418,6 +1419,8 @@ def test_add_to_queue_with_media_item_id(client):
     assert data["media_id"] == media_id
     assert data["youtube_id"] == "local-abc"
     assert data["thumbnail"] == "https://i.ytimg.com/vi/local-abc/hqdefault.jpg"
+    # Phone rows show the length and the Up next total.
+    assert data["duration_seconds"] == 245
 
 def test_queue_page_renders_thumbnail_for_local_media(client, tmp_path, monkeypatch):
     """Queue page should render cached thumbnails for local media items."""
