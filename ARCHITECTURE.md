@@ -211,6 +211,7 @@ The stage page uses a websocket-first model:
 ### WebSocket client flow
 
 - `static/queue/socket.js` maintains a single `QueueWebSocket` connection (created in `static/queue/main.js`). The queue page scripts in `static/queue/` are classic scripts that share one global scope and load in the order listed in `templates/queue.html`.
+- The phone home shows shelves of ready songs (`static/queue/shelves.js`, fed by `GET /api/queue/shelves` / `services/home_shelves.py`) with one-tap add and an Undo toast; "See all" opens `/media?filter=…` or `/media?sort=…`.
 - Queue clients subscribe as `queue`, so they receive queue/presence events and low-frequency stage
   control state, but not the periodic playback clock.
 - On disconnect, it retries with exponential backoff (1s, 2s, 4s, 8s up to max attempts).

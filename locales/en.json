@@ -1061,5 +1061,17 @@
   "queue.lyrics_look_small": "Small",
   "queue.lyrics_look_normal": "Normal",
   "queue.lyrics_look_big": "Big",
-  "queue.open_now_playing": "Open now playing"
+  "queue.open_now_playing": "Open now playing",
+  "home.shelf_christmas": "Christmas 🎄",
+  "home.shelf_not_sung": "Not sung yet",
+  "home.shelf_hindi": "Popular Hindi",
+  "home.shelf_english": "English hits",
+  "home.shelf_south": "South Indian",
+  "home.shelf_punjabi": "Punjabi",
+  "home.shelf_recent": "Recently added",
+  "home.see_all": "See all",
+  "home.added": "Added: {title}",
+  "home.add_song": "Add {title}",
+  "common.undo": "Undo",
+  "home.removed": "Removed from queue"
 }

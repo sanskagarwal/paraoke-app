@@ -37,3 +37,4 @@ searchInput.addEventListener('input', (e) => {
 });
 
 refreshPlayHistory();
+loadHomeShelves();

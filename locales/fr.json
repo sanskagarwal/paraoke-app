@@ -1061,5 +1061,17 @@
   "queue.lyrics_look_small": "Petit",
   "queue.lyrics_look_normal": "Normal",
   "queue.lyrics_look_big": "Grand",
-  "queue.open_now_playing": "Ouvrir la lecture en cours"
+  "queue.open_now_playing": "Ouvrir la lecture en cours",
+  "home.shelf_christmas": "Noël 🎄",
+  "home.shelf_not_sung": "Pas encore chantées",
+  "home.shelf_hindi": "Hindi populaires",
+  "home.shelf_english": "Tubes anglais",
+  "home.shelf_south": "Inde du Sud",
+  "home.shelf_punjabi": "Pendjabi",
+  "home.shelf_recent": "Ajoutées récemment",
+  "home.see_all": "Tout voir",
+  "home.added": "Ajoutée : {title}",
+  "home.add_song": "Ajouter {title}",
+  "common.undo": "Annuler",
+  "home.removed": "Retirée de la file"
 }

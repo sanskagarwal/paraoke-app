@@ -1061,5 +1061,17 @@
   "queue.lyrics_look_small": "小",
   "queue.lyrics_look_normal": "标准",
   "queue.lyrics_look_big": "大",
-  "queue.open_now_playing": "打开正在播放"
+  "queue.open_now_playing": "打开正在播放",
+  "home.shelf_christmas": "圣诞 🎄",
+  "home.shelf_not_sung": "还没唱过",
+  "home.shelf_hindi": "热门印地语",
+  "home.shelf_english": "英文热歌",
+  "home.shelf_south": "南印度",
+  "home.shelf_punjabi": "旁遮普语",
+  "home.shelf_recent": "最近添加",
+  "home.see_all": "查看全部",
+  "home.added": "已添加：{title}",
+  "home.add_song": "添加 {title}",
+  "common.undo": "撤销",
+  "home.removed": "已从队列移除"
 }

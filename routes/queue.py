@@ -22,6 +22,7 @@ from models import (
 )
 from routes.auth import auth_service, get_admin_user, require_admin_user, require_queue_editor
 from services.singer_cookie import SINGER_COOKIE, decode_singer_cookie
+from services.home_shelves import build_home_shelves
 from services.lyrics_service import LyricsService
 from services.lyrics_preset_service import (
     LyricsPresetNotFoundError,
@@ -310,6 +311,12 @@ def pick_surprise_song(db: Session = Depends(get_db)):
     if item is None:
         raise HTTPException(status_code=404, detail="Every song has been sung already!")
     return {"media_item_id": item.id, "title": item.title, "artist": item.artist}
+
+
+@router.get("/shelves")
+def get_home_shelves(db: Session = Depends(get_db)):
+    """Ready-to-sing song rows for the phone home page."""
+    return {"shelves": build_home_shelves(db)}
 
 
 @router.get("/current", response_model=QueueItemResponse | None)

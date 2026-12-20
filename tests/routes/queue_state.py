@@ -570,3 +570,40 @@ def test_surprise_pick_skips_unready_queued_and_recently_sung_songs(client):
         db.add(PlayHistory(media_id=old_id, title="Sung Yesterday", outcome="completed", played_at=utc_now()))
         db.commit()
     assert client.get("/api/queue/surprise").status_code == 404
+
+
+def test_home_shelves_group_ready_songs_for_one_tap_adds(client):
+    """Home shelves only offer ready songs, popular first, and skip empty shelves."""
+    from models import PlayHistory, utc_now
+
+    with TestingSessionLocal() as db:
+        def song(title, **fields):
+            item = MediaItem(title=title, media_path=f"/media/{title}.mp4", vocals_path=f"/media/{title}.vocals.mp3", **fields)
+            db.add(item)
+            return item
+
+        song("Jingle Bells", language="english", is_christmas=True, view_count=10)
+        song("Kesariya", language="hindi", view_count=100)
+        song("Tum Hi Ho", language="hindi", view_count=500)
+        song("Gone", language="hindi", view_count=900, missing=True)
+        db.add(MediaItem(title="No Stems", media_path="/media/nostems.mp4", language="hindi", view_count=999))
+        queued = song("Perfect", language="english", view_count=50)
+        sung = song("Shape of You", language="english", view_count=70)
+        db.flush()
+        db.add(QueueItem(media_id=queued.id, status=QueueStatus.READY, position=1000))
+        db.add(PlayHistory(media_id=sung.id, title="Shape of You", outcome="completed", played_at=utc_now()))
+        db.commit()
+
+    response = client.get("/api/queue/shelves")
+    assert response.status_code == 200
+    shelves = {shelf["key"]: shelf for shelf in response.json()["shelves"]}
+    titles = {key: [item["title"] for item in shelf["items"]] for key, shelf in shelves.items()}
+
+    assert list(shelves) == ["christmas", "not_sung", "hindi", "english", "recent"]
+    assert titles["christmas"] == ["Jingle Bells"]
+    assert titles["hindi"] == ["Tum Hi Ho", "Kesariya"]
+    assert titles["english"] == ["Shape of You", "Perfect", "Jingle Bells"]
+    assert sorted(titles["not_sung"]) == ["Jingle Bells", "Kesariya", "Tum Hi Ho"]
+    assert shelves["hindi"]["see_all"] == "/media?filter=lang:hindi"
+    sung_flags = {item["title"]: item["sung_recently"] for item in shelves["english"]["items"]}
+    assert sung_flags == {"Shape of You": True, "Perfect": False, "Jingle Bells": False}

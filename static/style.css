@@ -555,6 +555,159 @@ html.now-playing-open body {
     to { transform: none; opacity: 1; }
 }
 
+/* Home shelves: swipeable rows of ready songs, one tap to add. */
+.home-shelves {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+}
+
+.home-shelves.hidden {
+    display: none;
+}
+
+.home-shelf__header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-inline: 0.25rem;
+    margin-bottom: 0.5rem;
+}
+
+.home-shelf__title {
+    font-family: var(--font-headline, inherit);
+    font-size: 1.1rem;
+    font-weight: 900;
+    letter-spacing: -0.01em;
+    color: #e7e2fe;
+}
+
+.home-shelf__see-all {
+    flex: none;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #c9c5d0;
+}
+
+.home-shelf__see-all:hover,
+.home-shelf__see-all:focus-visible {
+    color: #00f2ff;
+}
+
+.home-shelf__row {
+    display: flex;
+    gap: 0.75rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 0.25rem;
+    padding: 0 0.25rem 0.25rem;
+    scrollbar-width: none;
+}
+
+.home-shelf__row::-webkit-scrollbar {
+    display: none;
+}
+
+.home-shelf-card {
+    flex: 0 0 8.5rem;
+    scroll-snap-align: start;
+}
+
+.home-shelf-card__button {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    gap: 0.15rem;
+    text-align: left;
+    color: inherit;
+    transition: transform 120ms ease;
+}
+
+.home-shelf-card__button:active:not(:disabled) {
+    transform: scale(0.96);
+}
+
+.home-shelf-card__button:disabled {
+    cursor: default;
+}
+
+.home-shelf-card__art {
+    position: relative;
+    display: flex;
+    aspect-ratio: 16 / 10;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    margin-bottom: 0.35rem;
+    border-radius: 0.75rem;
+    background: rgb(255 255 255 / 0.06);
+    color: #c9c5d0;
+}
+
+.home-shelf-card__art img {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.home-shelf-card__badge {
+    position: absolute;
+    right: 0.35rem;
+    bottom: 0.35rem;
+    z-index: 2;
+    display: inline-flex;
+    width: 2rem;
+    height: 2rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    background: #00f2ff;
+    color: #004343;
+    box-shadow: 0 4px 12px rgb(0 0 0 / 0.45);
+}
+
+.home-shelf-card__badge .material-symbols-outlined {
+    font-size: 1.3rem;
+    font-weight: 700;
+}
+
+.home-shelf-card.is-queued .home-shelf-card__art img {
+    opacity: 0.45;
+}
+
+.home-shelf-card.is-queued .home-shelf-card__badge {
+    background: rgb(37 30 66 / 0.92);
+    color: #00f2ff;
+}
+
+.home-shelf-card__title,
+.home-shelf-card__artist {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.home-shelf-card__title {
+    font-size: 0.85rem;
+    font-weight: 800;
+    color: #e7e2fe;
+}
+
+.home-shelf-card__artist {
+    font-size: 0.75rem;
+    color: #c9c5d0;
+}
+
+.home-shelf-card.is-queued .home-shelf-card__artist {
+    color: #00f2ff;
+    font-weight: 700;
+}
+
 /* Mini-player: what's on stage, pinned above the tabs. */
 .mini-player {
     position: fixed;

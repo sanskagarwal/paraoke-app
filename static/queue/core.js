@@ -111,6 +111,7 @@ const queueConfigMaxLineLengthCjkInput = document.getElementById('queue-config-m
 const queueConfigLyricsLanguageInput = document.getElementById('queue-config-lyrics-language-code');
 const queueToast = document.getElementById('queue-toast');
 const queueToastText = document.getElementById('queue-toast-text');
+const queueToastAction = document.getElementById('queue-toast-action');
 const QUEUE_LYRICS_PRESETS_API = appUrl('/api/lyrics-presets/');
 const QUEUE_CONFIRM_DEFAULT_HTML = `<span class="material-symbols-outlined text-base" style="font-variation-settings: 'FILL' 1">add_circle</span>${t('common.add_to_queue')}`;
 const QUEUE_CONFIRM_LOADING_HTML = `<span class="material-symbols-outlined animate-spin text-base">sync</span>${t('lyrics.searching_providers')}`;
@@ -289,22 +290,36 @@ async function refreshPresenceFallback() {
     }
 }
 
-function showQueueToast(message) {
+function hideQueueToast() {
+    queueToast.classList.remove('opacity-100', 'translate-y-0');
+    queueToast.classList.add('opacity-0', 'translate-y-3');
+    queueToastAction?.classList.add('hidden');
+}
+
+/** Show a short message; `action` ({ label, run }) adds a button such as Undo and keeps it up longer. */
+function showQueueToast(message, action = null) {
     if (!queueToast || !queueToastText) {
         return;
     }
 
     queueToastText.textContent = message;
+    if (queueToastAction) {
+        queueToastAction.classList.toggle('hidden', !action);
+        queueToastAction.textContent = action?.label || '';
+        queueToastAction.onclick = action
+            ? () => {
+                hideQueueToast();
+                action.run();
+            }
+            : null;
+    }
     queueToast.classList.remove('opacity-0', 'translate-y-3');
     queueToast.classList.add('opacity-100', 'translate-y-0');
 
     if (queueToastTimer) {
         clearTimeout(queueToastTimer);
     }
-    queueToastTimer = setTimeout(() => {
-        queueToast.classList.remove('opacity-100', 'translate-y-0');
-        queueToast.classList.add('opacity-0', 'translate-y-3');
-    }, 2200);
+    queueToastTimer = setTimeout(hideQueueToast, action ? 5000 : 2200);
 }
 
 // Live connection, created in main.js once every queue script has loaded.

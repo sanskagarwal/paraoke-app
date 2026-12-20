@@ -1061,5 +1061,17 @@
   "queue.lyrics_look_small": "Piccolo",
   "queue.lyrics_look_normal": "Normale",
   "queue.lyrics_look_big": "Grande",
-  "queue.open_now_playing": "Apri in riproduzione"
+  "queue.open_now_playing": "Apri in riproduzione",
+  "home.shelf_christmas": "Natale 🎄",
+  "home.shelf_not_sung": "Non ancora cantate",
+  "home.shelf_hindi": "Hindi popolari",
+  "home.shelf_english": "Successi inglesi",
+  "home.shelf_south": "India del Sud",
+  "home.shelf_punjabi": "Punjabi",
+  "home.shelf_recent": "Aggiunte di recente",
+  "home.see_all": "Vedi tutto",
+  "home.added": "Aggiunta: {title}",
+  "home.add_song": "Aggiungi {title}",
+  "common.undo": "Annulla",
+  "home.removed": "Rimossa dalla coda"
 }

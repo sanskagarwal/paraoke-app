@@ -2314,6 +2314,20 @@ filterButtons.forEach((button) => {
     });
 });
 
+// "See all" links from the home shelves: /media?filter=lang:hindi or /media?sort=newest (not saved as the preference).
+(function applyUrlListOptions() {
+    const params = new URLSearchParams(window.location.search);
+    const sort = params.get("sort");
+    if (sort && sortSelect && Array.from(sortSelect.options).some((option) => option.value === sort)) {
+        sortSelect.value = sort;
+        applySort();
+    }
+    const filter = params.get("filter");
+    if (filter && Array.from(filterButtons).some((button) => button.dataset.capFilter === filter)) {
+        setCapabilityFilter(filter);
+    }
+})();
+
 document.addEventListener("click", handleActionClick);
 editModalCloseButtons.forEach((button) => {
     button.addEventListener("click", closeEditModal);

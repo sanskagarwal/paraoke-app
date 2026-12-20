@@ -494,6 +494,31 @@ function updateRemoteNowPlaying(queue) {
     updateMiniPlayer();
 }
 
+/** Queue a library song and start preparing it. Throws an Error carrying the HTTP `status`. */
+async function queueLibrarySong({ mediaItemId, title, artist, isKaraoke = false }) {
+    const response = await fetch(`${API_BASE}/api/queue/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            media_item_id: mediaItemId,
+            title,
+            artist: artist || undefined,
+            is_karaoke: isKaraoke,
+        }),
+    });
+    if (!response.ok) {
+        const error = await response.json().catch(() => ({}));
+        throw Object.assign(new Error(error.detail || t('media.queue_failed')), { status: response.status });
+    }
+    const item = await response.json();
+    try {
+        await fetch(`${API_BASE}/api/queue/${item.id}/process`, { method: 'POST' });
+    } catch (processError) {
+        logger.warn('Processing trigger failed (will be retried):', processError);
+    }
+    return item;
+}
+
 // "remote" opens the Now Playing sheet over the queue; anything else shows the queue.
 function setQueueTab(tab) {
     const nextTab = tab === 'remote' ? 'remote' : 'queue';
@@ -655,6 +680,7 @@ function applyQueueState(queue, { render = true } = {}) {
     }
     updateMyTurnBanner(currentQueueState);
     updateRemoteNowPlaying(currentQueueState);
+    syncHomeShelfCards();
 }
 
 function updateQueueState(mutator, options = {}) {

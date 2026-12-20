@@ -1061,5 +1061,17 @@
   "queue.lyrics_look_small": "Pequeña",
   "queue.lyrics_look_normal": "Normal",
   "queue.lyrics_look_big": "Grande",
-  "queue.open_now_playing": "Abrir lo que suena"
+  "queue.open_now_playing": "Abrir lo que suena",
+  "home.shelf_christmas": "Navidad 🎄",
+  "home.shelf_not_sung": "Aún sin cantar",
+  "home.shelf_hindi": "Hindi populares",
+  "home.shelf_english": "Éxitos en inglés",
+  "home.shelf_south": "Sur de la India",
+  "home.shelf_punjabi": "Panyabí",
+  "home.shelf_recent": "Añadidas recientemente",
+  "home.see_all": "Ver todo",
+  "home.added": "Añadida: {title}",
+  "home.add_song": "Añadir {title}",
+  "common.undo": "Deshacer",
+  "home.removed": "Quitada de la cola"
 }

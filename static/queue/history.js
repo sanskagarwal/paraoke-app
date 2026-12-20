@@ -109,27 +109,7 @@ async function queueSurpriseSong(button) {
             showQueueToast(pickResponse.status === 404 ? t('queue.surprise_none') : (pick.detail || t('media.queue_failed')));
             return;
         }
-        const response = await fetch(`${API_BASE}/api/queue/`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                media_item_id: pick.media_item_id,
-                title: pick.title,
-                artist: pick.artist || undefined,
-                is_karaoke: false,
-            }),
-        });
-        if (!response.ok) {
-            const error = await response.json().catch(() => ({}));
-            showQueueToast(error.detail || t('media.queue_failed'));
-            return;
-        }
-        const item = await response.json();
-        try {
-            await fetch(`${API_BASE}/api/queue/${item.id}/process`, { method: 'POST' });
-        } catch (processError) {
-            logger.warn('Processing trigger failed (will be retried):', processError);
-        }
+        await queueLibrarySong({ mediaItemId: pick.media_item_id, title: pick.title, artist: pick.artist });
         showQueueToast(t('queue.surprise_added', { title: pick.title }));
         refreshQueue(true);
     } catch (error) {
@@ -149,35 +129,20 @@ async function singHistoryEntryAgain(entry, button) {
     }
     button.disabled = true;
     try {
-        const response = await fetch(`${API_BASE}/api/queue/`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                media_item_id: entry.media_id,
-                title: entry.title,
-                artist: entry.artist,
-                is_karaoke: entry.is_karaoke,
-            }),
+        await queueLibrarySong({
+            mediaItemId: entry.media_id,
+            title: entry.title,
+            artist: entry.artist,
+            isKaraoke: entry.is_karaoke,
         });
-        if (response.status === 409) {
-            const error = await response.json().catch(() => ({}));
-            showQueueToast(error.detail || t('media.queue_failed'));
-            return;
-        }
-        if (!response.ok) {
-            const error = await response.json().catch(() => ({}));
-            throw new Error(error.detail || t('media.queue_failed'));
-        }
-        const item = await response.json();
-        try {
-            await fetch(`${API_BASE}/api/queue/${item.id}/process`, { method: 'POST' });
-        } catch (processError) {
-            logger.warn('Processing trigger failed (will be retried):', processError);
-        }
         showQueueToast(t('queue.sing_again_added'));
         refreshQueue(true);
     } catch (error) {
-        alert(error.message);
+        if (error.status === 409) {
+            showQueueToast(error.message);
+        } else {
+            alert(error.message);
+        }
     } finally {
         button.disabled = false;
     }
