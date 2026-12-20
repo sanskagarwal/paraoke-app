@@ -65,6 +65,10 @@ function handleQueueSwipePointerMove(event) {
     if (!queueSwipe || event.pointerId !== queueSwipe.pointerId) {
         return;
     }
+    if (queueDragState) {
+        queueSwipe = null;
+        return;
+    }
     const dx = event.clientX - queueSwipe.startX;
     const dy = event.clientY - queueSwipe.startY;
     if (!queueSwipe.active) {

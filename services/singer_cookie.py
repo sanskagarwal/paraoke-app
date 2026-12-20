@@ -12,5 +12,9 @@ def decode_singer_cookie(value: str | None) -> str | None:
 
 
 def encode_singer_cookie(name: str) -> str:
-    """Encode a singer name the same way the queue page does (encodeURIComponent)."""
-    return quote(name, safe="-_.!~*'()")
+    """Percent-encode a singer name so the queue page can decodeURIComponent it.
+
+    Unlike encodeURIComponent, parentheses are escaped too: Starlette quotes cookie
+    values containing them, and the page would then read the quotes as part of the name.
+    """
+    return quote(name, safe="-_.!~*'")

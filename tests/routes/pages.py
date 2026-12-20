@@ -766,6 +766,10 @@ def test_guest_name_with_emoji_round_trips_through_cookie(client):
     page = client.get("/queue")
     assert 'data-singer-name="Elf 🧝‍♂️"' in page.text
 
+    # Parentheses must be escaped too, or the cookie value gets wrapped in quotes the page would keep.
+    response = client.post("/login", data={"type": "guest", "username": "Sam (bday)"}, follow_redirects=False)
+    assert "karaoke_singer=Sam%20%28bday%29;" in response.headers["set-cookie"]
+
 def test_login_page_is_admin_only(client):
     """Login page should not show guest identification controls."""
     response = client.get("/login")

@@ -344,6 +344,8 @@ function startQueueDrag(pending) {
     if (!row.isConnected) {
         return;
     }
+    // A long-press turns into a drag; it must not also swipe the row open.
+    queueSwipe = null;
     const rect = row.getBoundingClientRect();
     queueDragState = {
         row,
