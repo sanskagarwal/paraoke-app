@@ -1008,7 +1008,6 @@
   "nav.tabs": "Principal",
   "nav.queue": "Cola",
   "nav.songs": "Canciones",
-  "nav.remote": "Control",
   "queue.turn_none": "Busca una canción abajo y toca Añadir.",
   "queue.turn_singing": "¡Estás cantando ahora! 🎤",
   "queue.turn_next": "¡Eres el siguiente, prepárate!",
@@ -1061,5 +1060,6 @@
   "queue.lyrics_look": "Letra",
   "queue.lyrics_look_small": "Pequeña",
   "queue.lyrics_look_normal": "Normal",
-  "queue.lyrics_look_big": "Grande"
+  "queue.lyrics_look_big": "Grande",
+  "queue.open_now_playing": "Abrir lo que suena"
 }

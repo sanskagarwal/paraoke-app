@@ -33,15 +33,24 @@
     {% block content %}{% endblock %}
     {% block tab_bar %}
     {% set on_queue_page = request.url.path == app_url('/queue') or request.url.path == app_url('/') %}
+    <div id="mini-player" class="mini-player" hidden>
+        <a id="mini-player-open" href="{{ app_url('/queue') }}#remote" class="mini-player__open" aria-label="{{ t('queue.open_now_playing') }}">
+            <span class="mini-player__art"><span class="material-symbols-outlined">music_note</span><img id="mini-player-art" alt="" hidden /></span>
+            <span class="mini-player__text">
+                <span id="mini-player-title" class="mini-player__title"></span>
+                <span id="mini-player-subtitle" class="mini-player__subtitle"></span>
+            </span>
+        </a>
+        <button id="mini-player-play" type="button" class="mini-player__btn" aria-label="{{ t('stage.pause') }}" hidden><span class="material-symbols-outlined">pause</span></button>
+        <button id="mini-player-skip" type="button" class="mini-player__btn" aria-label="{{ t('common.skip') }}" hidden><span class="material-symbols-outlined">skip_next</span></button>
+        <span class="mini-player__progress" aria-hidden="true"><span id="mini-player-progress"></span></span>
+    </div>
     <nav id="app-tab-bar" class="app-tab-bar" aria-label="{{ t('nav.tabs') }}">
-        <a href="{{ app_url('/queue') }}#queue" data-tab-link="queue" class="app-tab {% if on_queue_page %}is-active{% endif %}">
+        <a href="{{ app_url('/queue') }}#queue" data-tab-link="queue" class="app-tab {% if on_queue_page or is_active_path(request, '/queue/lyrics') %}is-active{% endif %}">
             <span class="material-symbols-outlined">queue_music</span><span>{{ t('nav.queue') }}</span>
         </a>
         <a href="{{ app_url('/media') }}" data-tab-link="songs" class="app-tab {% if is_active_path(request, '/media') %}is-active{% endif %}">
             <span class="material-symbols-outlined">library_music</span><span>{{ t('nav.songs') }}</span>
-        </a>
-        <a href="{{ app_url('/queue') }}#remote" data-tab-link="remote" class="app-tab {% if is_active_path(request, '/queue/lyrics') %}is-active{% endif %}">
-            <span class="material-symbols-outlined">settings_remote</span><span>{{ t('nav.remote') }}</span>
         </a>
         {% if request.cookies.get("karaoke_admin_session") %}
         <a href="{{ app_url('/host') }}" data-tab-link="host" class="app-tab {% if is_active_path(request, '/host') or is_active_path(request, '/settings') %}is-active{% endif %}">
@@ -72,6 +81,7 @@
     <script src="{{ app_url('/static/app-urls.js') }}"></script>
     <script src="{{ app_url('/static/task-progress.js') }}"></script>
     <script src="{{ static_asset_url('/static/websocket-lifecycle.js') }}"></script>
+    <script src="{{ static_asset_url('/static/mini-player.js') }}"></script>
     {% block scripts %}{% endblock %}
 </body>
 </html>

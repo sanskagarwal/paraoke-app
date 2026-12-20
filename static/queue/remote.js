@@ -3,6 +3,7 @@ function updateStageRemotePlayPauseUi() {
     if (!stageRemotePlayPauseIcon || !stageRemotePlayPauseLabel) return;
     stageRemotePlayPauseIcon.textContent = stageRemotePaused ? 'play_arrow' : 'pause';
     stageRemotePlayPauseLabel.textContent = stageRemotePaused ? t('common.play') : t('stage.pause');
+    updateMiniPlayer();
 }
 
 function updateStageRemoteSeekForwardUi() {

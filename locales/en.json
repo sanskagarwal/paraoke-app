@@ -1008,7 +1008,6 @@
   "nav.tabs": "Main",
   "nav.queue": "Queue",
   "nav.songs": "Songs",
-  "nav.remote": "Remote",
   "queue.turn_none": "Search a song below and tap Add.",
   "queue.turn_singing": "You're singing now! 🎤",
   "queue.turn_next": "You're up next — get ready!",
@@ -1061,5 +1060,6 @@
   "queue.lyrics_look": "Lyrics",
   "queue.lyrics_look_small": "Small",
   "queue.lyrics_look_normal": "Normal",
-  "queue.lyrics_look_big": "Big"
+  "queue.lyrics_look_big": "Big",
+  "queue.open_now_playing": "Open now playing"
 }

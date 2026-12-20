@@ -1008,7 +1008,6 @@
   "nav.tabs": "Principal",
   "nav.queue": "File",
   "nav.songs": "Chansons",
-  "nav.remote": "Télécommande",
   "queue.turn_none": "Cherchez une chanson ci-dessous et touchez Ajouter.",
   "queue.turn_singing": "C'est à vous de chanter ! 🎤",
   "queue.turn_next": "Vous êtes le prochain, préparez-vous !",
@@ -1061,5 +1060,6 @@
   "queue.lyrics_look": "Paroles",
   "queue.lyrics_look_small": "Petit",
   "queue.lyrics_look_normal": "Normal",
-  "queue.lyrics_look_big": "Grand"
+  "queue.lyrics_look_big": "Grand",
+  "queue.open_now_playing": "Ouvrir la lecture en cours"
 }

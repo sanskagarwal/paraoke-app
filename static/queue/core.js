@@ -34,6 +34,7 @@ const isAdminUser = mainElement?.dataset.isAdmin === 'true';
 const canEditQueue = isAdminUser || mainElement?.dataset.canEditQueue === 'true';
 const queuePresenceList = document.getElementById('queue-presence-list');
 const queuePresenceCount = document.getElementById('queue-presence-count');
+const queueRemoteSection = document.getElementById('queue-remote');
 const stageRemoteStatus = document.getElementById('stage-remote-status');
 const stageRemotePlayPauseBtn = document.getElementById('stage-remote-play-pause-btn');
 const stageRemotePlayPauseIcon = document.getElementById('stage-remote-play-pause-icon');
@@ -115,6 +116,7 @@ const QUEUE_CONFIRM_DEFAULT_HTML = `<span class="material-symbols-outlined text-
 const QUEUE_CONFIRM_LOADING_HTML = `<span class="material-symbols-outlined animate-spin text-base">sync</span>${t('lyrics.searching_providers')}`;
 const KARAOKE_TITLE_HINT_RE = /\b(karaoke|ktv|sing[-\s]?along|off[-\s]?vocal|no[-\s]?vocal|instrumental|noraebang)\b/i;
 const LYRICS_TITLE_HINT_RE = /\b(lyrics?|lyric\s+video|with\s+lyrics)\b/i;
+let nowPlayingOpenedInPage = false;
 let stageRemotePaused = false;
 let stageRemoteLyricsEnabled = true;
 let stageRemoteHasPlayingItem = false;

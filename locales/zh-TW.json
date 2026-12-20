@@ -1008,7 +1008,6 @@
   "nav.tabs": "主導覽",
   "nav.queue": "佇列",
   "nav.songs": "歌曲",
-  "nav.remote": "遙控",
   "queue.turn_none": "在下方搜尋歌曲，然後點「新增」。",
   "queue.turn_singing": "現在輪到你唱了！🎤",
   "queue.turn_next": "下一首就是你，準備好！",
@@ -1061,5 +1060,6 @@
   "queue.lyrics_look": "歌詞",
   "queue.lyrics_look_small": "小",
   "queue.lyrics_look_normal": "標準",
-  "queue.lyrics_look_big": "大"
+  "queue.lyrics_look_big": "大",
+  "queue.open_now_playing": "開啟正在播放"
 }

@@ -142,7 +142,9 @@ def test_queue_page_loads(client):
     assert 'id="queue-remote" data-tab="remote"' in response.text
     assert 'id="remote-more"' in response.text
     assert 'id="app-tab-bar"' in response.text
-    assert 'data-tab-link="remote"' in response.text
+    assert 'data-tab-link="remote"' not in response.text
+    assert 'id="mini-player"' in response.text
+    assert 'id="now-playing-close"' in response.text
     assert 'data-tab-link="host"' not in response.text
     assert b"queue-config-modal" in response.content
     assert b"Configure Queue" in response.content

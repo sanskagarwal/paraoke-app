@@ -491,26 +491,32 @@ function updateRemoteNowPlaying(queue) {
             : '';
     }
     lyricsLink?.classList.toggle('hidden', !playing);
+    updateMiniPlayer();
 }
 
+// "remote" opens the Now Playing sheet over the queue; anything else shows the queue.
 function setQueueTab(tab) {
     const nextTab = tab === 'remote' ? 'remote' : 'queue';
     if (mainElement && mainElement.dataset.activeTab !== nextTab) {
         mainElement.dataset.activeTab = nextTab;
-        window.scrollTo(0, 0);
-    }
-    document.querySelectorAll('#app-tab-bar [data-tab-link]').forEach((link) => {
-        if (['queue', 'remote'].includes(link.dataset.tabLink)) {
-            link.classList.toggle('is-active', link.dataset.tabLink === nextTab);
+        if (nextTab === 'remote' && queueRemoteSection) {
+            queueRemoteSection.scrollTop = 0;
         }
-    });
+    }
+    document.documentElement.classList.toggle('now-playing-open', nextTab === 'remote');
 }
 
 function syncQueueTabFromHash() {
     setQueueTab(window.location.hash.replace('#', ''));
 }
 
-window.addEventListener('hashchange', syncQueueTabFromHash);
+window.addEventListener('hashchange', () => {
+    const wasOpen = mainElement?.dataset.activeTab === 'remote';
+    syncQueueTabFromHash();
+    const isOpen = mainElement?.dataset.activeTab === 'remote';
+    // Opened by a tap on this page, so closing can go back instead of stacking history.
+    nowPlayingOpenedInPage = isOpen && (wasOpen ? nowPlayingOpenedInPage : true);
+});
 
 
 window.addEventListener('karaoke:singer-name-changed', () => {

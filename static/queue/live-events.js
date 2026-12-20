@@ -319,6 +319,7 @@ function updateNowProgressUi() {
     document.querySelectorAll('.queue-skip-lyrics').forEach((button) => {
         button.hidden = !showSkip;
     });
+    updateMiniPlayer();
 }
 
 window.addEventListener('stage_time_update', (event) => {

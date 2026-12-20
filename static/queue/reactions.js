@@ -6,7 +6,6 @@ function updateReactionBar() {
     const bar = document.getElementById('reaction-bar');
     if (!bar) return;
     bar.classList.toggle('hidden', !stageRemoteHasPlayingItem);
-    document.body.classList.toggle('has-reaction-bar', stageRemoteHasPlayingItem);
 }
 
 document.getElementById('reaction-bar')?.addEventListener('click', (event) => {
