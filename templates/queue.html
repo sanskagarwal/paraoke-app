@@ -686,7 +686,10 @@
     window.KARAOKE_STAGE_VOCALS_VOLUME_DEFAULT = {{ stage_vocals_volume_default | tojson }};
 </script>
 <script src="{{ static_asset_url('/static/xmas_icons.js') }}"></script>
-<script src="{{ static_asset_url('/static/queue.js') }}"></script>
+{# Classic scripts sharing one global scope; main.js must stay last. #}
+{% for name in ["core", "add-song", "search", "queue-list", "socket", "remote", "live-events", "history", "reactions", "main"] %}
+<script src="{{ static_asset_url('/static/queue/' ~ name ~ '.js') }}"></script>
+{% endfor %}
 <script>
 function getCookieValue(name) {
     const match = document.cookie

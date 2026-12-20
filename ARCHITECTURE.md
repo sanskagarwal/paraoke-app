@@ -109,7 +109,7 @@ This project currently uses two services:
 The queue page uses a hybrid update model:
 
 - Primary: WebSocket push at `/api/queue/ws`
-- Fallback: periodic polling from `static/queue.js` when WebSocket reconnect attempts are exhausted
+- Fallback: periodic polling from `static/queue/live-events.js` when WebSocket reconnect attempts are exhausted
 - Presence roster fallback: `GET /api/queue/presence` on the same polling interval when WebSocket is unavailable
 - Mobile reconnect recovery is lifecycle-aware on `/queue`, `/queue/lyrics`, and `/stage`: the client closes sockets on `pagehide`, reconnects immediately on `pageshow`/foreground return, and treats `navigator.onLine` as only a hint.
 - Queue fallback polling uses a short recovery window first, then falls back to the normal longer interval if the websocket stays unavailable.
@@ -210,7 +210,7 @@ The stage page uses a websocket-first model:
 
 ### WebSocket client flow
 
-- `static/queue.js` maintains a single `QueueWebSocket` connection.
+- `static/queue/socket.js` maintains a single `QueueWebSocket` connection (created in `static/queue/main.js`). The queue page scripts in `static/queue/` are classic scripts that share one global scope and load in the order listed in `templates/queue.html`.
 - Queue clients subscribe as `queue`, so they receive queue/presence events and low-frequency stage
   control state, but not the periodic playback clock.
 - On disconnect, it retries with exponential backoff (1s, 2s, 4s, 8s up to max attempts).

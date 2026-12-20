@@ -4,7 +4,7 @@ const vm = require('node:vm');
 const test = require('node:test');
 
 test('queue submission keeps the format selected by the provider', async () => {
-    const queue = fs.readFileSync('static/queue.js', 'utf8');
+    const queue = fs.readFileSync('static/queue/add-song.js', 'utf8');
     const manager = fs.readFileSync('static/lyrics-manager.js', 'utf8');
     const helper = queue.slice(queue.indexOf('function inferQueueConfigLyricsFormat()'), queue.indexOf('function parseQueueConfigLineLength'));
     const start = queue.indexOf('async function submitQueueItem(');
