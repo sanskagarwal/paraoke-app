@@ -46,7 +46,7 @@ function renderPlayHistory(entries) {
             entry.outcome === 'skipped' ? t('queue.history_skipped') : null,
         ].filter(Boolean).map((part) => escapeHtml(part)).join(' • ');
         return `<article class="queue-history-entry flex items-center gap-3 rounded-xl bg-surface-container px-3 py-2 opacity-70 ${entry.media_id ? 'cursor-pointer' : ''}" data-history-id="${entry.id}">
-            <img src="${thumbnail}" alt="" class="h-10 w-10 shrink-0 rounded-lg object-cover" loading="lazy" decoding="async" />
+            <img src="${thumbnail}" alt="" class="queue-history-cover" loading="lazy" decoding="async" />
             <div class="min-w-0 flex-1">
                 <p class="truncate text-sm font-bold text-on-surface">${escapeHtml(entry.title)}</p>
                 <p class="truncate text-[11px] text-on-surface-variant">${[entry.artist ? escapeHtml(entry.artist) : null, details || null].filter(Boolean).join(' • ')}</p>

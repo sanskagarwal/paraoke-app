@@ -15,7 +15,7 @@
     data-active-tab="queue"
 >
     <div class="queue-layout flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1.2fr)_minmax(22rem,0.88fr)] lg:items-start lg:gap-6">
-        <div class="flex min-w-0 flex-col gap-4">
+        <div class="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-4">
             <section id="queue-turn-card" data-tab="queue" class="flex items-center justify-between gap-3 rounded-2xl border border-outline-variant/20 bg-surface-container-low px-4 py-3">
                 <div class="min-w-0">
                     <h2 class="truncate font-headline text-xl font-black tracking-tight text-on-surface">
@@ -58,7 +58,7 @@
                 <div id="search-results" class="flex flex-col gap-3"></div>
             </section>
 
-            <section id="home-shelves" data-tab="queue" class="home-shelves hidden" aria-label="{{ t('nav.songs') }}"></section>
+            <section id="home-shelves" data-tab="queue" class="home-shelves order-1 hidden" aria-label="{{ t('nav.songs') }}"></section>
 
             <section id="queue-remote" data-tab="remote" class="now-playing-sheet flex flex-col gap-4" role="dialog" aria-label="{{ t('queue.now_playing') }}">
                 <div class="now-playing-sheet__bar">
