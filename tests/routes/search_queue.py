@@ -1214,6 +1214,16 @@ def test_add_to_queue_uses_guest_cookies_for_requester(client):
         assert row.session_id == "tab-123"
         assert row.requester_name == "Alex"
 
+def test_add_to_queue_decodes_emoji_singer_cookie(client):
+    """The queue page stores names with encodeURIComponent; the server must decode them."""
+    client.cookies.set("karaoke_singer", "Santa%20%F0%9F%8E%85%20Claus")
+    response = client.post(
+        "/api/queue/",
+        json={"youtube_id": "emoji-requester", "title": "Emoji Song", "is_karaoke": False},
+    )
+    assert response.status_code == 200
+    assert response.json()["requested_by_name"] == "Santa 🎅 Claus"
+
 def test_add_to_queue_rejects_queue_as_name_for_non_admin(client):
     """Non-admin queue adds cannot override requester label via queue_as_name."""
     response = client.post(

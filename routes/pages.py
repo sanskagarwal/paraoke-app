@@ -17,6 +17,7 @@ from datetime import timedelta
 from models import MediaItem, PlayHistory, QueueItem, QueueStatus, utc_now
 from routes.auth import get_admin_user
 from services.queue_service import QueueService
+from services.singer_cookie import SINGER_COOKIE, decode_singer_cookie, encode_singer_cookie
 from services.media_library_service import MediaLibraryService
 from services.media_metadata_service import LANGUAGE_LABELS, media_metadata_service
 from services.media_trim_service import MediaTrimService
@@ -287,8 +288,8 @@ async def login_handler(
     # Guest identification remains a lightweight display name for this sprint.
     response = RedirectResponse(url=app_url("/queue"), status_code=302)
     response.set_cookie(
-        key="karaoke_singer",
-        value=username.strip(),
+        key=SINGER_COOKIE,
+        value=encode_singer_cookie(" ".join(username.split())[:40]),
         secure=request.url.scheme == "https",
         samesite="lax",
         path="/",
@@ -308,7 +309,7 @@ async def logout(
         raise HTTPException(status_code=403)
     auth_service.delete_admin_session(db, session_token)
     response = RedirectResponse(url=app_url("/login"), status_code=302)
-    response.delete_cookie(key="karaoke_singer", path="/")
+    response.delete_cookie(key=SINGER_COOKIE, path="/")
     response.delete_cookie(key=ADMIN_SESSION_COOKIE, path="/")
     return response
 
@@ -327,7 +328,7 @@ async def queue_page(request: Request, db: Session = Depends(get_db)):
     movable_items = [item for item in queue_items if item.status != QueueStatus.PLAYING]
     movable_index_by_id = {item.id: index for index, item in enumerate(movable_items)}
     singer_name = normalized_cookie_value(
-        request.cookies.get("karaoke_singer"),
+        decode_singer_cookie(request.cookies.get(SINGER_COOKIE)),
         max_length=40,
     )
     return templates.TemplateResponse(

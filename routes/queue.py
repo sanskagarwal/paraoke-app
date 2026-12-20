@@ -21,6 +21,7 @@ from models import (
     QueueStatus,
 )
 from routes.auth import auth_service, get_admin_user, require_admin_user, require_queue_editor
+from services.singer_cookie import SINGER_COOKIE, decode_singer_cookie
 from services.lyrics_service import LyricsService
 from services.lyrics_preset_service import (
     LyricsPresetNotFoundError,
@@ -223,7 +224,7 @@ async def add_to_queue(
     """Add item to queue."""
     is_admin = get_admin_user(request, db) is not None
     requester_name = _normalize_presence_value(
-        request.cookies.get("karaoke_singer"), max_length=40
+        decode_singer_cookie(request.cookies.get(SINGER_COOKIE)), max_length=40
     )
     queue_as_guest_id: str | None = None
     if item.queue_as_name is not None:

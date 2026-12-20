@@ -753,6 +753,15 @@ def test_guest_identification_does_not_use_admin_login_limit(client):
         assert response.status_code == 302
         assert response.headers["location"] == "/queue"
 
+def test_guest_name_with_emoji_round_trips_through_cookie(client):
+    """Emoji names are percent-encoded in the cookie and shown decoded on the queue page."""
+    response = client.post("/login", data={"type": "guest", "username": "Elf 🧝‍♂️"}, follow_redirects=False)
+    assert response.status_code == 302
+    assert "Elf%20%F0%9F%A7%9D" in response.headers["set-cookie"]
+
+    page = client.get("/queue")
+    assert 'data-singer-name="Elf 🧝‍♂️"' in page.text
+
 def test_login_page_is_admin_only(client):
     """Login page should not show guest identification controls."""
     response = client.get("/login")
