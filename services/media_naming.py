@@ -12,7 +12,7 @@ _MAX_MEDIA_STEM_LENGTH = 180
 
 
 def _clean_segment(value: str) -> str:
-    cleaned = _WHITESPACE_RE.sub(" ", value).strip()
+    cleaned = _WHITESPACE_RE.sub(" ", unicodedata.normalize("NFC", value)).strip()
     cleaned = _INVALID_FILENAME_CHARS.sub("-", cleaned)
     cleaned = cleaned.strip(" .-_")
     return cleaned
@@ -50,3 +50,20 @@ def existing_unicode_variant(path: Path) -> Path:
         if str(candidate) != raw and candidate.exists():
             return candidate
     return path
+
+
+def unlink_media_file(path: Path) -> None:
+    """Delete ``path``, retrying its NFC/NFD twin.
+
+    macOS exFAT lists and opens accented names in either form, but only deletes the
+    exact form stored on disk; the other form fails with "No such file".
+    """
+    raw = str(path)
+    names = dict.fromkeys([raw, unicodedata.normalize("NFC", raw), unicodedata.normalize("NFD", raw)])
+    for name in names:
+        try:
+            Path(name).unlink()
+            return
+        except FileNotFoundError:
+            continue
+    raise FileNotFoundError(raw)

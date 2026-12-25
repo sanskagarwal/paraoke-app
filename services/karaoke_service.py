@@ -18,7 +18,7 @@ from models import MediaItem, ProcessingTask, ProcessingTaskStatus, QueueItem
 from services.demucs_client import DemucsClient
 from services.download_prefetch import download_prefetcher
 from services.hinglish_service import romanize_indic
-from services.media_naming import build_media_stem
+from services.media_naming import build_media_stem, unlink_media_file
 from services.processing_task_service import processing_task_service, task_execution_coordinator
 from services.queue_service import QueueService
 from services.vocal_sync_service import VocalSyncService
@@ -1190,7 +1190,7 @@ class KaraokeService:
         if source_path.resolve() == target_path.resolve():
             return target_path
         if target_path.exists():
-            target_path.unlink()
+            unlink_media_file(target_path)
         shutil.move(str(source_path), str(target_path), copy_function=shutil.copyfile)
         return target_path
 
@@ -1589,7 +1589,7 @@ class KaraokeService:
             return
         try:
             if path.exists():
-                path.unlink()
+                unlink_media_file(path)
         except OSError:
             logger.exception("Failed to remove canceled task path=%s", path)
 

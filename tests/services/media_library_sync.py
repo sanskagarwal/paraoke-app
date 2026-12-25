@@ -333,6 +333,26 @@ def test_media_library_sync_service_ignores_hidden_files_and_unicode_form(db_ses
     finally:
         settings.media_path = original_media
 
+def test_unlink_media_file_retries_other_unicode_form(tmp_path, monkeypatch):
+    """macOS exFAT lists names as NFD but only deletes the NFC form stored on disk."""
+    import unicodedata
+
+    from services.media_naming import unlink_media_file
+
+    stored = tmp_path / unicodedata.normalize("NFC", "Señorita.mp4")
+    stored.write_bytes(b"x")
+    real_unlink = Path.unlink
+
+    def exfat_unlink(self, missing_ok=False):
+        if self.name != stored.name:
+            raise FileNotFoundError(str(self))
+        real_unlink(self, missing_ok=missing_ok)
+
+    monkeypatch.setattr(Path, "unlink", exfat_unlink)
+    unlink_media_file(tmp_path / unicodedata.normalize("NFD", stored.name))
+
+    assert not stored.exists()
+
 def test_media_library_sync_service_skips_audio_scratch_files_as_primary_media(
     db_session, tmp_path
 ):

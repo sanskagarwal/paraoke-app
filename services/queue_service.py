@@ -23,7 +23,11 @@ from models import (
 )
 from services.known_artists import known_artists
 from config import settings
-from services.media_naming import build_media_stem, existing_unicode_variant
+from services.media_naming import (
+    build_media_stem,
+    existing_unicode_variant,
+    unlink_media_file,
+)
 from services.media_thumbnail_service import MediaThumbnailService
 from services.task_stream_service import task_stream_manager
 from services import timed_lyrics_formats
@@ -849,7 +853,7 @@ class QueueService:
         target_path.parent.mkdir(parents=True, exist_ok=True)
         if target_path.exists():
             if source_path.parent != target_path.parent and source_path.exists():
-                source_path.unlink()
+                unlink_media_file(source_path)
                 return self.build_media_url(target_path)
             logger.warning(
                 "Skipping media rename due to existing target path source=%s target=%s",

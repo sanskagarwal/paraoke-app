@@ -10,6 +10,7 @@ from pathlib import Path
 
 from config import settings
 from adapters.ffmpeg import FFmpegAdapter
+from services.media_naming import unlink_media_file
 
 logger = logging.getLogger(__name__)
 
@@ -143,7 +144,7 @@ class MediaThumbnailService:
         for candidate in self.adjacent_thumbnail_paths_for_media_file(media_file):
             if not candidate.exists():
                 continue
-            candidate.unlink()
+            unlink_media_file(candidate)
             removed += 1
         return removed
 
@@ -193,7 +194,7 @@ class MediaThumbnailService:
 
             target_thumbnail.parent.mkdir(parents=True, exist_ok=True)
             if target_thumbnail.exists():
-                source_thumbnail.unlink()
+                unlink_media_file(source_thumbnail)
                 renamed = True
                 continue
 

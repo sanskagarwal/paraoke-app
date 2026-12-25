@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from config import settings
 from models import MediaItem, QueueItem, QueueStatus
 from services.known_artists import known_artists
-from services.media_naming import build_media_stem
+from services.media_naming import build_media_stem, unlink_media_file
 from services.media_thumbnail_service import MediaThumbnailService
 from services.queue_service import QueueService
 
@@ -81,7 +81,7 @@ class MediaLibraryMaintenanceService:
                 missing_files += 1
                 continue
             logger.info("Deleting media file path=%s media_id=%s", path, media_item_id)
-            path.unlink()
+            unlink_media_file(path)
             deleted_files += 1
 
         removed_queue_items = (
@@ -262,7 +262,7 @@ class MediaLibraryMaintenanceService:
         existed = file_path.exists()
         if existed:
             logger.info("Deleting media sidecar path=%s media_id=%s kind=%s", file_path, media_item_id, kind)
-            file_path.unlink()
+            unlink_media_file(file_path)
 
         if kind == "vocals":
             current_value = self.queue_service._media_url_to_file(media_item.vocals_path)

@@ -37,7 +37,7 @@ from services.media_library_maintenance_service import (
     MediaItemRenameConflictError,
 )
 from services.media_library_sync_service import MediaLibrarySyncService
-from services.media_naming import build_media_stem
+from services.media_naming import build_media_stem, unlink_media_file
 from services.media_thumbnail_service import MediaThumbnailService
 from services.media_trim_service import (
     MediaTrimConflictError,
@@ -380,7 +380,7 @@ def _copy_zip_entry_to_path(archive: zipfile.ZipFile, entry: zipfile.ZipInfo, ta
 def _cleanup_paths(paths: list[Path]) -> None:
     for path in paths:
         if path.exists():
-            path.unlink()
+            unlink_media_file(path)
 
 
 @router.post("/upload")
