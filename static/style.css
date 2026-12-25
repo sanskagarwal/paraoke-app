@@ -188,6 +188,16 @@ body {
     display: block;
     overflow: hidden;
     padding: 0;
+    /* No transform here: queue-rows.js slides rows itself. */
+    transition: border-color 160ms ease, background 160ms ease, opacity 160ms ease;
+}
+/* Row positions are measured from the list, and removed rows fade out on top of it. */
+#queue-list { position: relative; }
+#queue-list > .is-leaving {
+    position: absolute;
+    z-index: 0;
+    margin: 0;
+    pointer-events: none;
 }
 .queue-row[data-swipe="true"] { touch-action: pan-y; }
 .queue-row__body {
@@ -559,8 +569,13 @@ html:not(.now-playing-open) .reaction-bar {
     display: none;
 }
 
+html.now-playing-dragging .reaction-bar {
+    opacity: 0;
+}
+
 html.now-playing-open .reaction-bar {
     z-index: 61;
+    transition: opacity 120ms ease;
     bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
 }
 
@@ -616,7 +631,7 @@ body:has(.app-tab-bar) {
 }
 
 /* Now Playing sheet: the stage remote, opened over the queue via #remote. */
-.queue-page[data-active-tab="queue"] [data-tab="remote"] {
+.queue-page[data-active-tab="queue"] [data-tab="remote"]:not(.is-closing) {
     display: none !important;
 }
 
@@ -625,7 +640,9 @@ html.now-playing-open body {
     overflow: hidden;
 }
 
-.queue-page[data-active-tab="remote"] .now-playing-sheet {
+/* now-playing.js slides it in and out; .is-closing keeps it on screen until it is gone. */
+.queue-page[data-active-tab="remote"] .now-playing-sheet,
+.now-playing-sheet.is-closing {
     position: fixed;
     inset: 0;
     z-index: 60;
@@ -633,7 +650,11 @@ html.now-playing-open body {
     overscroll-behavior: contain;
     background: linear-gradient(180deg, rgb(143 67 251 / 0.2), transparent 24rem), #0e0c1f;
     padding: calc(env(safe-area-inset-top, 0px) + 0.5rem) 1rem calc(6rem + env(safe-area-inset-bottom, 0px));
-    animation: now-playing-up 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    will-change: transform;
+}
+
+.now-playing-sheet.is-closing {
+    pointer-events: none;
 }
 
 .now-playing-sheet > * {
@@ -648,6 +669,7 @@ html.now-playing-open body {
     align-items: center;
     gap: 0.5rem;
     text-align: center;
+    touch-action: none;
 }
 
 .now-playing-art {
@@ -674,11 +696,6 @@ html.now-playing-open body {
     width: 100%;
     height: 100%;
     object-fit: cover;
-}
-
-@keyframes now-playing-up {
-    from { transform: translateY(2.5rem); opacity: 0; }
-    to { transform: none; opacity: 1; }
 }
 
 /* Home shelves: swipeable rows of ready songs, one tap to add. */
@@ -973,10 +990,6 @@ body.has-mini-player {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .queue-page[data-active-tab="remote"] .now-playing-sheet {
-        animation: none;
-    }
-
     .mini-player__progress > span {
         transition: none;
     }

@@ -15,12 +15,18 @@ async function refreshQueue(force = false) {
     }
 
     queueRefreshPromise = (async () => {
+        const changeSeq = queueChangeSeq;
         try {
             const response = await fetch(`${API_BASE}/api/queue/`);
             if (!response.ok) {
                 throw new Error(`Queue refresh failed: ${response.status}`);
             }
             const serverQueue = await response.json();
+            if (queueRequestsInFlight || changeSeq !== queueChangeSeq) {
+                // Something changed while this was loading; showing it would undo that for a moment.
+                queueRefreshPending = queueRefreshPending || !queueRequestsInFlight;
+                return;
+            }
             applyQueueState(serverQueue);
         } catch (error) {
             console.error('Refresh queue error:', error);
@@ -39,43 +45,54 @@ async function refreshQueue(force = false) {
 }
 
 function updateQueueDisplay(queue) {
-    const queueList = document.getElementById('queue-list');
     if (!queueList) return;
-    if (queue.length === 0) {
-        queueList.innerHTML = `
-            <div class="text-center py-12">
-                <div class="w-20 h-20 mx-auto mb-4 rounded-full bg-surface-container flex items-center justify-center">
-                    <span class="material-symbols-outlined text-4xl text-on-surface-variant">queue_music</span>
-                </div>
-                <p class="text-on-surface-variant text-lg font-medium">${t('queue.empty')}</p>
-                <p class="text-on-surface-variant/60 text-sm">${t('queue.add_started')}</p>
-            </div>`;
-        return;
-    }
-
     if (queueDragState || queueSwipe?.active) {
         queueRenderPendingAfterDrag = true;
         return;
     }
     cancelQueueDragPending();
 
-    const layout = getQueueLayout(queue);
-    const hint = canEditQueue && layout.upcoming.length > 1
-        ? `<p class="px-1 text-[11px] text-on-surface-variant/70">${escapeHtml(t('queue.tap_hold_hint'))}</p>`
-        : '';
-    const waiting = [...layout.upcoming, ...layout.failed];
     const focusedHandleId = queueList.contains(document.activeElement) ? document.activeElement.dataset?.dragHandle : null;
-    queueList.innerHTML = `
-        ${layout.playing.length ? `<p class="queue-section-label">${escapeHtml(t('queue.now_playing'))}</p>` : ''}
-        ${layout.playing.map((item) => renderQueueStageItem(item, layout)).join('')}
-        ${waiting.length ? `<div class="queue-section-header"><p class="queue-section-label">${escapeHtml(t('queue.up_next'))}</p><span class="queue-section-meta">${escapeHtml(upNextSummary(layout.upcoming))}</span></div>${hint}` : ''}
-        ${waiting.map((item) => renderQueueStageItem(item, layout)).join('')}`;
+    renderQueueBlocks(getQueueBlocks(queue));
     window.KaraokeTaskProgress?.sync(queueList);
-    if (focusedHandleId) {
+    if (focusedHandleId && document.activeElement?.dataset?.dragHandle !== focusedHandleId) {
         queueList.querySelector(`[data-drag-handle="${focusedHandleId}"]`)?.focus();
     }
     restoreQueueSwipeState();
     updateNowProgressUi();
+}
+
+// Everything in the list, in order, as { key, html } for renderQueueBlocks.
+function getQueueBlocks(queue) {
+    if (queue.length === 0) {
+        return [{
+            key: 'empty',
+            html: `
+            <div class="text-center py-12">
+                <div class="w-20 h-20 mx-auto mb-4 rounded-full bg-surface-container flex items-center justify-center">
+                    <span class="material-symbols-outlined text-4xl text-on-surface-variant">queue_music</span>
+                </div>
+                <p class="text-on-surface-variant text-lg font-medium">${t('queue.empty')}</p>
+                <p class="text-on-surface-variant/60 text-sm">${t('queue.add_started')}</p>
+            </div>`,
+        }];
+    }
+    const layout = getQueueLayout(queue);
+    const waiting = [...layout.upcoming, ...layout.failed];
+    const row = (item) => ({ key: `row-${item.id}`, html: renderQueueStageItem(item, layout) });
+    const blocks = [];
+    if (layout.playing.length) {
+        blocks.push({ key: 'playing', html: `<p class="queue-section-label">${escapeHtml(t('queue.now_playing'))}</p>` });
+        blocks.push(...layout.playing.map(row));
+    }
+    if (waiting.length) {
+        blocks.push({ key: 'up-next', html: `<div class="queue-section-header"><p class="queue-section-label">${escapeHtml(t('queue.up_next'))}</p><span class="queue-section-meta">${escapeHtml(upNextSummary(layout.upcoming))}</span></div>` });
+        if (canEditQueue && layout.upcoming.length > 1) {
+            blocks.push({ key: 'hint', html: `<p class="px-1 text-[11px] text-on-surface-variant/70">${escapeHtml(t('queue.tap_hold_hint'))}</p>` });
+        }
+        blocks.push(...waiting.map(row));
+    }
+    return blocks;
 }
 
 // "6 songs · ~24 min" — total length of songs still to come.
@@ -346,6 +363,7 @@ function startQueueDrag(pending) {
     }
     // A long-press turns into a drag; it must not also swipe the row open.
     queueSwipe = null;
+    stopQueueSlide(row);
     const rect = row.getBoundingClientRect();
     queueDragState = {
         row,
@@ -380,24 +398,27 @@ function previousDraggableRow(row) {
 
 function positionDraggedRow(clientY) {
     const { row, grabOffset } = queueDragState;
-    row.style.transform = '';
+    const top = clientY - grabOffset;
+    // Neighbours glide aside, so compare with where they will settle rather than where they are drawn.
+    const middleOf = (neighbor) => queueBlockTop(neighbor) + neighbor.offsetHeight / 2;
+    const swapWith = (neighbor, place) => {
+        const seenAt = neighbor.getBoundingClientRect().top;
+        place();
+        slideQueueBlock(neighbor, seenAt);
+    };
     let previous = previousDraggableRow(row);
-    while (previous) {
-        const rect = previous.getBoundingClientRect();
-        if (clientY - grabOffset >= rect.top + rect.height / 2) break;
-        previous.before(row);
+    while (previous && top < middleOf(previous)) {
+        const neighbor = previous;
+        swapWith(neighbor, () => neighbor.before(row));
         previous = previousDraggableRow(row);
     }
     let next = nextDraggableRow(row);
-    while (next) {
-        const rect = next.getBoundingClientRect();
-        const rowHeight = row.getBoundingClientRect().height;
-        if (clientY - grabOffset + rowHeight <= rect.top + rect.height / 2) break;
-        next.after(row);
+    while (next && top + row.offsetHeight > middleOf(next)) {
+        const neighbor = next;
+        swapWith(neighbor, () => neighbor.after(row));
         next = nextDraggableRow(row);
     }
-    const naturalTop = row.getBoundingClientRect().top;
-    row.style.transform = `translateY(${clientY - grabOffset - naturalTop}px)`;
+    row.style.transform = `translateY(${top - queueBlockTop(row)}px)`;
 }
 
 function handleQueueDragPointerMove(event) {
@@ -422,7 +443,7 @@ function handleQueueDragPointerMove(event) {
     }
 }
 
-async function finishQueueDrag(event) {
+function finishQueueDrag(event) {
     if (queueDragPending && event.pointerId === queueDragPending.pointerId) {
         cancelQueueDragPending();
         return;
@@ -432,7 +453,6 @@ async function finishQueueDrag(event) {
     }
     const { row, originalNextId } = queueDragState;
     row.classList.remove('is-dragging');
-    row.style.transform = '';
     const next = nextDraggableRow(row);
     const previous = previousDraggableRow(row);
     const changed = (next?.dataset.id ?? null) !== originalNextId;
@@ -445,7 +465,7 @@ async function finishQueueDrag(event) {
         const indexOf = (id) => others.findIndex((item) => String(item.id) === String(id));
         const target = next ? indexOf(next.dataset.id) : indexOf(previous?.dataset.id) + 1;
         if (target >= 0) {
-            await moveSongTo(row.dataset.id, target);
+            moveSongTo(row.dataset.id, target);
         }
     }
     queueRenderPendingAfterDrag = false;
@@ -565,12 +585,18 @@ async function queueLibrarySong({ mediaItemId, title, artist, isKaraoke = false 
         throw Object.assign(new Error(error.detail || t('media.queue_failed')), { status: response.status });
     }
     const item = await response.json();
-    try {
-        await fetch(`${API_BASE}/api/queue/${item.id}/process`, { method: 'POST' });
-    } catch (processError) {
-        logger.warn('Processing trigger failed (will be retried):', processError);
-    }
+    showAddedQueueItem(item);
     return item;
+}
+
+// Show a song the server just accepted, and start preparing it without holding up the page.
+function showAddedQueueItem(item) {
+    if (!queueStateLoaded || !upsertQueueItemState(item)) {
+        refreshQueue(true);
+    }
+    fetch(`${API_BASE}/api/queue/${item.id}/process`, { method: 'POST' }).catch((processError) => {
+        logger.warn('Processing trigger failed (will be retried):', processError);
+    });
 }
 
 // "remote" opens the Now Playing sheet over the queue; anything else shows the queue.
@@ -578,8 +604,10 @@ function setQueueTab(tab) {
     const nextTab = tab === 'remote' ? 'remote' : 'queue';
     if (mainElement && mainElement.dataset.activeTab !== nextTab) {
         mainElement.dataset.activeTab = nextTab;
-        if (nextTab === 'remote' && queueRemoteSection) {
-            queueRemoteSection.scrollTop = 0;
+        if (nextTab === 'remote') {
+            slideNowPlayingIn();
+        } else {
+            slideNowPlayingAway();
         }
     }
     document.documentElement.classList.toggle('now-playing-open', nextTab === 'remote');
@@ -738,6 +766,7 @@ function applyQueueState(queue, { render = true } = {}) {
 }
 
 function updateQueueState(mutator, options = {}) {
+    queueChangeSeq += 1;
     const snapshot = sortQueueItems(currentQueueState.map((item) => ({ ...item })));
     const nextQueue = mutator(snapshot);
     applyQueueState(Array.isArray(nextQueue) ? nextQueue : snapshot, options);
@@ -803,6 +832,7 @@ function patchQueueItemProgressState(item) {
         id: normalizedId,
     };
     const updated = currentQueueState[index];
+    invalidateQueueRow(normalizedId);
     const queueItem = queueList?.querySelector(`.queue-item[data-id="${normalizedId}"]`);
     const progressNode = queueItem?.querySelector('[data-task-progress-key]');
     if (!progressNode) {
@@ -897,37 +927,100 @@ function moveSongTo(songId, index) {
     return moveSong(songId, 'to', index);
 }
 
-async function moveSong(songId, direction, index = null) {
+/**
+ * Show a queue change straight away, then send it. Requests go out one at a time so quick moves
+ * reach the server in order. Resolves to null, or to { status, message } after rolling back.
+ */
+async function runQueueChange({ apply, rollback, request, failureMessage }) {
+    queueRequestsInFlight += 1;
+    if (queueStateLoaded) {
+        updateQueueState(apply);
+    }
+    const sent = queueRequestChain.then(request);
+    queueRequestChain = sent.catch(() => {});
+    let failure = null;
     try {
-        const response = await fetch(window.KaraokeURLs.appUrl(`/api/queue/${songId}/move`), {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(index === null ? { direction } : { direction, index }),
-        });
-
-        if (response.ok) {
-            const item = await response.json();
-            upsertQueueItemState(item);
-            // A move can renumber the whole queue; reload so later moves use server order.
-            refreshQueue(true);
-            return;
+        const response = await sent;
+        if (!response.ok) {
+            const payload = await response.json().catch(() => ({}));
+            const detail = typeof payload?.detail === 'string' ? payload.detail : '';
+            failure = { status: response.status, message: detail || failureMessage };
         }
-
-        let detail = t('queue.move_failed');
-        try {
-            const payload = await response.json();
-            if (payload?.detail) {
-                detail = payload.detail;
-            }
-        } catch (_) {
-            // Keep fallback text.
-        }
-        alert(detail);
     } catch (error) {
-        console.error('Error moving queue item:', error);
-        alert(t('queue.move_failed'));
+        console.error('Queue change failed:', error);
+        failure = { status: 0, message: failureMessage };
+    }
+    queueRequestsInFlight -= 1;
+    queueChangeSeq += 1;
+    if (failure && failure.status !== 404 && queueStateLoaded) {
+        updateQueueState(rollback);
+    }
+    // A move can renumber the whole queue; reload so later moves use server order.
+    refreshQueue(true);
+    return failure;
+}
+
+function deleteQueueSong(songId) {
+    const id = Number(songId);
+    const removed = currentQueueState.find((item) => item.id === id);
+    return runQueueChange({
+        apply: (queue) => queue.filter((item) => item.id !== id),
+        rollback: (queue) => (removed && !queue.some((item) => item.id === id) ? [...queue, removed] : queue),
+        request: () => fetch(appUrl(`/api/queue/${id}`), { method: 'DELETE' }),
+        failureMessage: t('queue.remove_failed'),
+    });
+}
+
+async function removeSong(songId) {
+    const failure = await deleteQueueSong(songId);
+    // 404: someone else removed it first, which is what was asked for.
+    if (failure && failure.status !== 404) {
+        showQueueToast(failure.message);
+    }
+}
+
+/** The position that puts a song where the server will, or null when it would not move. */
+function getMovedQueuePosition(queue, songId, direction, index = null) {
+    const movable = queue.filter((item) => item.status !== 'playing');
+    const from = movable.findIndex((item) => item.id === songId);
+    if (from < 0) {
+        return null;
+    }
+    const others = movable.filter((item) => item.id !== songId);
+    const wanted = { up: from - 1, down: from + 1, top: 0, bottom: others.length, to: index ?? others.length }[direction];
+    const target = Math.max(0, Math.min(wanted, others.length));
+    if (target === from) {
+        return null;
+    }
+    const rest = queue.filter((item) => item.id !== songId);
+    if (target === others.length) {
+        return Math.max(...rest.map((item) => item.position)) + 1;
+    }
+    const after = others[target];
+    const before = rest[rest.indexOf(after) - 1];
+    return before ? (before.position + after.position) / 2 : after.position - 1;
+}
+
+async function moveSong(songId, direction, index = null) {
+    const id = Number(songId);
+    const previous = currentQueueState.find((item) => item.id === id)?.position;
+    const position = getMovedQueuePosition(currentQueueState, id, direction, index);
+    if (queueStateLoaded && position === null) {
+        return;
+    }
+    const withPosition = (value) => (queue) => queue.map((item) => (item.id === id ? { ...item, position: value } : item));
+    const failure = await runQueueChange({
+        apply: withPosition(position),
+        rollback: withPosition(previous),
+        request: () => fetch(appUrl(`/api/queue/${id}/move`), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(index === null ? { direction } : { direction, index }),
+        }),
+        failureMessage: t('queue.move_failed'),
+    });
+    if (failure) {
+        showQueueToast(failure.message);
     }
 }
 

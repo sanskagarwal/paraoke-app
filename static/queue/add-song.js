@@ -567,14 +567,7 @@ async function submitQueueItem(selection, buttonElement, options = {}) {
 
         const item = await response.json();
 
-        // Trigger processing
-        try {
-            await fetch(`${API_BASE}/api/queue/${item.id}/process`, {
-                method: 'POST',
-            });
-        } catch (processError) {
-            console.warn('Processing trigger failed (will be retried):', processError);
-        }
+        showAddedQueueItem(item);
 
         button.innerHTML = '<span class="material-symbols-outlined text-sm">check</span>';
         button.classList.remove('bg-primary', 'text-on-primary');

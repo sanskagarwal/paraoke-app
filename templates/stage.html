@@ -657,7 +657,7 @@
 
 {% block scripts %}
 <script src="{{ static_asset_url('/static/stage-lyrics.js') }}"></script>
-<script src="{{ app_url('/static/stage-cdg.js') }}"></script>
+<script src="{{ static_asset_url('/static/stage-cdg.js') }}"></script>
 <script>
 window.KaraokeStageConfig = {
     qrUrl: {{ (stage_qr_url or "") | tojson }},

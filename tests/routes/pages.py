@@ -898,3 +898,39 @@ def test_static_assets_force_revalidation(client):
 
     revalidated = client.get("/static/settings.js", headers={"If-None-Match": etag})
     assert revalidated.status_code == 304
+
+
+def test_versioned_static_assets_are_cached_until_the_file_changes(client):
+    from routes.pages import static_asset_url
+
+    current = client.get(static_asset_url("/static/settings.js"))
+    assert "immutable" in current.headers["cache-control"]
+    assert client.get("/static/settings.js?v=1").headers["cache-control"] == "no-cache"
+
+
+def test_gzip_covers_pages_and_scripts_but_not_media_or_ranges(client):
+    page = client.get("/queue", headers={"Accept": "text/html", "Accept-Encoding": "gzip"})
+    assert page.headers["content-encoding"] == "gzip"
+    assert "KaraokeI18n" in page.text
+
+    script = client.get("/static/settings.js", headers={"Accept-Encoding": "gzip"})
+    assert script.headers["content-encoding"] == "gzip"
+
+    part = client.get("/static/settings.js", headers={"Accept-Encoding": "gzip", "Range": "bytes=0-1999"})
+    assert part.status_code == 206
+    assert "content-encoding" not in part.headers
+
+
+def test_gzip_leaves_media_files_untouched():
+    from starlette.testclient import TestClient as RawClient
+
+    from middleware import PageGZipMiddleware
+
+    async def media_app(scope, receive, send):
+        await send({"type": "http.response.start", "status": 200, "headers": [(b"content-type", b"text/vtt")]})
+        await send({"type": "http.response.body", "body": b"x" * 5000})
+
+    response = RawClient(PageGZipMiddleware(media_app, base_path="/k")).get(
+        "/k/media/song.vtt", headers={"Accept": "text/html", "Accept-Encoding": "gzip"}
+    )
+    assert "content-encoding" not in response.headers

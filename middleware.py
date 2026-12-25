@@ -1,4 +1,7 @@
-"""Small ASGI middleware for bounded queue-creation request bodies."""
+"""Small ASGI middleware: bounded queue-creation request bodies and gzip for pages and scripts."""
+
+from starlette.datastructures import Headers
+from starlette.middleware.gzip import GZipMiddleware
 
 MAX_QUEUE_REQUEST_BODY_BYTES = 512 * 1024
 
@@ -78,3 +81,28 @@ class QueueRequestBodyLimitMiddleware:
             }
         )
         await send({"type": "http.response.body", "body": body})
+
+
+class PageGZipMiddleware:
+    """Gzip HTML pages, scripts and styles only; media files and event streams pass through untouched."""
+
+    def __init__(self, app, *, base_path: str = ""):
+        self.app = app
+        self.static_prefix = f"{base_path}/static/"
+        self.media_prefix = f"{base_path}/media/"
+        self.gzip = GZipMiddleware(app, minimum_size=1024, compresslevel=5)
+
+    async def __call__(self, scope, receive, send):
+        target = self.gzip if self._should_compress(scope) else self.app
+        await target(scope, receive, send)
+
+    def _should_compress(self, scope) -> bool:
+        if scope["type"] != "http" or scope["method"] != "GET":
+            return False
+        headers = Headers(scope=scope)
+        path = scope["path"]
+        if "range" in headers or path.startswith(self.media_prefix):
+            return False
+        if path.startswith(self.static_prefix):
+            return path.endswith((".js", ".css"))
+        return "text/html" in headers.get("accept", "")

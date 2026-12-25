@@ -437,7 +437,7 @@
             <div class="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-5 sm:py-5 no-scrollbar">
                 <div class="flex items-center gap-3 rounded-xl bg-surface-container-highest/60 p-3">
                     <div class="h-12 w-12 overflow-hidden rounded-md bg-surface-container-lowest sm:h-14 sm:w-14">
-                        <img id="queue-config-song-thumb" src="{{ app_url('/static/karaoke-icon.png') }}" alt="{{ t('queue.selected_song') }}" class="h-full w-full object-cover" />
+                        <img id="queue-config-song-thumb" src="{{ static_asset_url('/static/karaoke-icon.png') }}" alt="{{ t('queue.selected_song') }}" class="h-full w-full object-cover" />
                     </div>
                     <div class="min-w-0">
                         <a id="queue-config-song-title" class="block truncate text-sm font-bold text-on-surface hover:underline underline-offset-2" target="_blank" rel="noopener noreferrer">{{ t('queue.selected_song') }}</a>
@@ -690,14 +690,14 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ app_url('/static/lyrics-manager.js') }}"></script>
-<script src="{{ app_url('/static/lyrics-ui.js') }}"></script>
+<script src="{{ static_asset_url('/static/lyrics-manager.js') }}"></script>
+<script src="{{ static_asset_url('/static/lyrics-ui.js') }}"></script>
 <script>
     window.KARAOKE_STAGE_VOCALS_VOLUME_DEFAULT = {{ stage_vocals_volume_default | tojson }};
 </script>
 <script src="{{ static_asset_url('/static/xmas_icons.js') }}"></script>
 {# Classic scripts sharing one global scope; main.js must stay last. #}
-{% for name in ["core", "add-song", "search", "queue-list", "queue-swipe", "socket", "remote", "live-events", "history", "reactions", "now-playing", "shelves", "main"] %}
+{% for name in ["core", "add-song", "search", "queue-rows", "queue-list", "queue-swipe", "socket", "remote", "live-events", "history", "reactions", "now-playing", "shelves", "main"] %}
 <script src="{{ static_asset_url('/static/queue/' ~ name ~ '.js') }}"></script>
 {% endfor %}
 <script>
@@ -792,27 +792,6 @@ function initializeSingerNamePrompt() {
 }
 
 initializeSingerNamePrompt();
-
-// Additional mobile-specific functionality
-function removeSong(songId) {
-    fetch(window.KaraokeURLs.appUrl(`/api/queue/${songId}`), {
-        method: 'DELETE'
-    }).then(async (response) => {
-        if (!response.ok) {
-            let detail = window.KaraokeI18n.t('queue.remove_failed');
-            try {
-                const payload = await response.json();
-                if (payload?.detail) detail = payload.detail;
-            } catch (_) {
-                // Keep default detail text.
-            }
-            alert(detail);
-        }
-    }).catch(error => {
-        console.error('Error:', error);
-        alert(window.KaraokeI18n.t('queue.remove_failed'));
-    });
-}
 
 document.getElementById('clear-all-btn')?.addEventListener('click', function() {
     if (confirm(window.KaraokeI18n.t('queue.confirm_clear'))) {

@@ -87,9 +87,12 @@ def translate(locale: str, key: str, **params: Any) -> str:
     return template
 
 
-def catalog_payload() -> dict[str, dict[str, str]]:
-    """Return all frontend catalogs for the browser helper."""
-    return load_catalogs()
+def catalog_payload(locale: str | None = None) -> dict[str, dict[str, str]]:
+    """Return frontend catalogs for the browser helper: all, or just `locale` plus the English fallback."""
+    catalogs = load_catalogs()
+    if locale is None:
+        return catalogs
+    return {code: catalogs[code] for code in {DEFAULT_LOCALE, locale} if code in catalogs}
 
 
 def supported_locale_options() -> list[dict[str, str]]:

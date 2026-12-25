@@ -180,6 +180,10 @@ let refreshInterval = null;
 let queueRecoveryTimeout = null;
 let queueRefreshPromise = null;
 let queueRefreshPending = false;
+// Local changes shown before the server confirms them; a refresh that overlaps one is discarded.
+let queueChangeSeq = 0;
+let queueRequestsInFlight = 0;
+let queueRequestChain = Promise.resolve();
 
 function getCookieValue(name) {
     const match = document.cookie

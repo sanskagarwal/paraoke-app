@@ -12,7 +12,7 @@ test('queue submission keeps the format selected by the provider', async () => {
     let payload;
     const context = vm.createContext({
         API_BASE: '', demucsHealth: {healthy: true}, modalAlignLyricsEnabled: true,
-        sanitizeQueueAsName: () => '', sanitizePresenceValue: () => '', setTimeout() {},
+        sanitizeQueueAsName: () => '', sanitizePresenceValue: () => '', showAddedQueueItem() {}, showQueueToast() {}, t: (key) => key, setTimeout() {},
         button: {classList: {add() {}, remove() {}}},
         fetch: async (url, options) => {
             if (url === '/api/queue/') payload = JSON.parse(options.body);

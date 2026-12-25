@@ -4,13 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}{{ t('app.karaoke') }}{% endblock %}</title>
-    <link rel="icon" type="image/png" href="{{ app_url('/static/karaoke-icon.png') }}">
-    <link rel="apple-touch-icon" href="{{ app_url('/static/karaoke-icon.png') }}">
+    <link rel="icon" type="image/png" href="{{ static_asset_url('/static/karaoke-icon.png') }}">
+    <link rel="apple-touch-icon" href="{{ static_asset_url('/static/karaoke-icon.png') }}">
     
     <link rel="stylesheet" href="{{ static_asset_url('/static/fonts/ui.css') }}">
     
     <link rel="stylesheet" href="{{ static_asset_url('/static/tailwind.css') }}">
-    <link rel="stylesheet" href="{{ app_url('/static/style.css') }}">
+    <link rel="stylesheet" href="{{ static_asset_url('/static/style.css') }}">
     {% block head %}{% endblock %}
 </head>
 <body class="bg-background text-on-surface min-h-screen">
@@ -19,7 +19,7 @@
             <div class="flex min-w-0 items-center gap-3">
                 <a href="{{ app_url('/queue') }}" class="w-8 h-8 overflow-hidden rounded-full bg-primary/20 hover:bg-primary/30 transition-colors" title="{{ t('queue.title') }}">
                     <img
-                        src="{{ app_url('/static/karaoke-icon.png') }}"
+                        src="{{ static_asset_url('/static/karaoke-icon.png') }}"
                         alt="Karaoke"
                         class="h-full w-full object-cover"
                     >
@@ -62,7 +62,7 @@
     <script>
         window.KARAOKE_BASE_PATH = {{ app_url('') | tojson }};
         window.KARAOKE_LOCALE = {{ current_locale(request) | tojson }};
-        window.KARAOKE_I18N_CATALOGS = {{ i18n_catalogs() | tojson }};
+        window.KARAOKE_I18N_CATALOGS = {{ i18n_catalogs(current_locale(request)) | tojson }};
         window.KARAOKE_WS_HEARTBEAT_INTERVAL_SECONDS = {{ ws_heartbeat_interval_seconds | default(30) | tojson }};
         window.KaraokeI18n = {
             locale: window.KARAOKE_LOCALE || "en",
@@ -78,8 +78,8 @@
             },
         };
     </script>
-    <script src="{{ app_url('/static/app-urls.js') }}"></script>
-    <script src="{{ app_url('/static/task-progress.js') }}"></script>
+    <script src="{{ static_asset_url('/static/app-urls.js') }}"></script>
+    <script src="{{ static_asset_url('/static/task-progress.js') }}"></script>
     <script src="{{ static_asset_url('/static/websocket-lifecycle.js') }}"></script>
     <script src="{{ static_asset_url('/static/mini-player.js') }}"></script>
     {% block scripts %}{% endblock %}

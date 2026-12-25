@@ -25,7 +25,7 @@ function closeQueueSwipe({ except = null } = {}) {
     }
 }
 
-// Rows are re-rendered on every queue update; keep the open one open.
+// A changed row is redrawn; keep the open one open.
 function restoreQueueSwipeState() {
     if (!queueSwipeOpenId) {
         return;
@@ -126,6 +126,9 @@ async function runQueueSwipeAction(button) {
         await action.run(button);
     } finally {
         button.disabled = false;
+        // The row can outlive the action (cancel), so close it and redraw its button.
+        setQueueRowSwipe(row, 0);
+        invalidateQueueRow(item.id);
     }
 }
 

@@ -41,17 +41,16 @@ function syncHomeShelfCards() {
     for (const card of homeShelvesSection.querySelectorAll('.home-shelf-card')) {
         const mediaId = Number(card.dataset.mediaId);
         const song = findHomeShelfSong(mediaId);
-        const inQueue = queued.has(mediaId);
-        const busy = homeShelfPending.has(mediaId);
+        // Shown as added while the request is on its way; it flips back if that fails.
+        const inQueue = queued.has(mediaId) || homeShelfPending.has(mediaId);
         const button = card.querySelector('button');
         const icon = card.querySelector('.home-shelf-card__badge .material-symbols-outlined');
         const label = inQueue ? t('media.in_queue') : t('home.add_song', { title: song?.title || '' });
         card.classList.toggle('is-queued', inQueue);
-        button.disabled = inQueue || busy;
+        button.disabled = inQueue;
         button.setAttribute('aria-label', label);
         button.title = label;
-        icon.textContent = inQueue ? 'check' : (busy ? 'progress_activity' : 'add');
-        icon.classList.toggle('animate-spin', busy && !inQueue);
+        icon.textContent = inQueue ? 'check' : 'add';
         card.querySelector('.home-shelf-card__artist').textContent = inQueue ? t('media.in_queue') : (song?.artist || '');
     }
 }
@@ -101,17 +100,8 @@ function findHomeShelfSong(mediaId) {
 }
 
 async function undoHomeShelfAdd(queueItemId) {
-    try {
-        const response = await fetch(`${API_BASE}/api/queue/${queueItemId}`, { method: 'DELETE' });
-        if (!response.ok) {
-            const error = await response.json().catch(() => ({}));
-            throw new Error(error.detail || t('queue.remove_failed'));
-        }
-        showQueueToast(t('home.removed'));
-        refreshQueue(true);
-    } catch (error) {
-        showQueueToast(error.message || t('queue.remove_failed'));
-    }
+    const failure = await deleteQueueSong(queueItemId);
+    showQueueToast(failure && failure.status !== 404 ? failure.message : t('home.removed'));
 }
 
 async function addHomeShelfSong(mediaId) {
@@ -127,7 +117,6 @@ async function addHomeShelfSong(mediaId) {
             label: t('common.undo'),
             run: () => undoHomeShelfAdd(item.id),
         });
-        await refreshQueue(true);
     } catch (error) {
         showQueueToast(error.message || t('media.queue_failed'));
     } finally {

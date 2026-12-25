@@ -35,3 +35,10 @@ def test_cached_catalogs_preserve_fallback_and_interpolation():
         assert i18n_service.translate("en", "media.queued") == 'Queued "{title}"'
     finally:
         i18n_service.load_catalogs.cache_clear()
+
+
+def test_catalog_payload_for_a_locale_carries_only_it_and_the_english_fallback():
+    assert set(i18n_service.catalog_payload("en")) == {"en"}
+    other = next(code for code in i18n_service.SUPPORTED_LOCALES if code != "en")
+    assert set(i18n_service.catalog_payload(other)) == {"en", other}
+    assert set(i18n_service.catalog_payload("unsupported")) == {"en"}

@@ -4,7 +4,7 @@
 {% block header_title %}{{ t('trim.editor_short_title') }}{% endblock %}
 
 {% block head %}
-<link rel="stylesheet" href="{{ app_url('/static/media_editor.css') }}">
+<link rel="stylesheet" href="{{ static_asset_url('/static/media_editor.css') }}">
 {% endblock %}
 
 {% block content %}
@@ -269,5 +269,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ app_url('/static/media_editor.js') }}"></script>
+<script src="{{ static_asset_url('/static/media_editor.js') }}"></script>
 {% endblock %}

@@ -5,7 +5,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from contextlib import asynccontextmanager
-from middleware import QueueRequestBodyLimitMiddleware
+from middleware import PageGZipMiddleware, QueueRequestBodyLimitMiddleware
 from static_files import RevalidatingStaticFiles
 from database import SessionLocal, init_db
 from config import MediaStorageUnavailableError, settings
@@ -128,6 +128,7 @@ def create_app() -> FastAPI:
         QueueRequestBodyLimitMiddleware,
         queue_path=f"{base_path}/api/queue",
     )
+    created_app.add_middleware(PageGZipMiddleware, base_path=base_path)
     docs_dir = Path("static/docs")
     docs_assets_dir = docs_dir / "assets"
 
