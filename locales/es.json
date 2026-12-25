@@ -1077,5 +1077,7 @@
   "queue.songs_count_one": "1 canción",
   "queue.songs_count": "{count} canciones",
   "queue.minutes_total": "~{minutes} min",
-  "queue.drag_handle": "Reordenar {title} (arrastra o usa las flechas)"
+  "queue.drag_handle": "Reordenar {title} (arrastra o usa las flechas)",
+  "host.media_drive_missing": "Disco de canciones no conectado",
+  "host.media_drive_missing_hint": "Conecta el disco externo y reinicia el servidor. Hasta entonces no se pueden reproducir ni descargar canciones."
 }

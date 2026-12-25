@@ -29,3 +29,34 @@ def test_build_uvicorn_run_kwargs_sets_reload_and_shutdown_timeout():
         main.settings.log_dir = original_log_dir
         main.settings.host = original_host
         main.settings.port = original_port
+
+
+def test_unplugged_media_drive_is_reported_instead_of_scanned(monkeypatch):
+    """A MEDIA_PATH on an unplugged /Volumes drive should degrade health and 503 media writes."""
+    from fastapi.testclient import TestClient
+
+    from config import MediaStorageUnavailableError
+    from routes.auth import require_admin_user
+
+    monkeypatch.setattr(main.settings, "media_path", Path("/Volumes/paraoke-test-unplugged/media"))
+    reason = "Media drive /Volumes/paraoke-test-unplugged is not connected"
+    assert main.settings.media_unavailable_reason() == reason
+    main.settings.ensure_paths()
+    try:
+        main.settings.ensure_media_path()
+    except MediaStorageUnavailableError as exc:
+        assert str(exc) == reason
+    else:
+        raise AssertionError("ensure_media_path should refuse an unplugged drive")
+
+    app = main.create_app()
+    app.dependency_overrides[require_admin_user] = lambda: object()
+    scan_calls = []
+    monkeypatch.setattr(main.media_library_sync_service, "scan_library", lambda db: scan_calls.append(db))
+    client = TestClient(app)
+
+    assert client.get("/health").json() == {"status": "degraded", "media": reason}
+    response = client.post("/api/media/scan")
+    assert response.status_code == 503
+    assert response.json() == {"detail": reason}
+    assert scan_calls == []

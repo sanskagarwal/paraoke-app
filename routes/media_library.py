@@ -85,6 +85,7 @@ def _normalized_upload_metadata(title: str, artist: str | None) -> tuple[str, st
 
 
 def _ensure_upload_disk_space(next_chunk_bytes: int = 0) -> None:
+    settings.ensure_media_path()
     free_bytes = shutil.disk_usage(settings.media_path).free
     if free_bytes - max(0, int(next_chunk_bytes)) < settings.upload_min_free_bytes:
         raise HTTPException(status_code=507, detail="Insufficient media storage")
@@ -97,7 +98,7 @@ def _copy_upload_to_media(
     suffix: str,
 ) -> tuple[str, Path]:
     """Install an upload atomically while enforcing size and disk limits."""
-    settings.media_path.mkdir(parents=True, exist_ok=True)
+    settings.ensure_media_path()
     with _UPLOAD_FILE_LOCK:
         final_stem = stem
         counter = 1
@@ -689,7 +690,7 @@ def _import_zip_media_bundle(
                     )
             _ensure_upload_disk_space(expanded_bytes)
 
-            settings.media_path.mkdir(parents=True, exist_ok=True)
+            settings.ensure_media_path()
             target_stem = source_stem
             counter = 1
             main_path = settings.media_path / f"{target_stem}{main_suffix}"
@@ -828,6 +829,7 @@ def scan_media_library(
     _admin=Depends(require_admin_user),
 ):
     """Run an on-demand filesystem sync for media library rows."""
+    settings.ensure_media_path()
     summary = media_library_sync_service.scan_library(db)
     return {"status": "ok", "summary": summary}
 

@@ -1,13 +1,14 @@
 """Main FastAPI application"""
 import os
 from pathlib import Path
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from contextlib import asynccontextmanager
 from middleware import QueueRequestBodyLimitMiddleware
 from static_files import RevalidatingStaticFiles
 from database import SessionLocal, init_db
-from config import settings
+from config import MediaStorageUnavailableError, settings
 
 # Must be set before logging configuration is imported/executed.
 if __name__ == "__main__":
@@ -78,15 +79,20 @@ async def lifespan(app: FastAPI):
     recovered_task_ids: list[int] = []
     db = SessionLocal()
     try:
-        scan_summary = media_library_sync_service.scan_library(db)
-        logger.info(
-            "Startup media scan summary created=%s missing=%s restored=%s sidecars=%s scanned_files=%s",
-            scan_summary["created"],
-            scan_summary["marked_missing"],
-            scan_summary["restored"],
-            scan_summary["sidecars_updated"],
-            scan_summary["scanned_files"],
-        )
+        media_unavailable = settings.media_unavailable_reason()
+        if media_unavailable:
+            # Don't flag the whole library missing just because the drive is unplugged.
+            logger.warning("Skipping startup media scan: %s", media_unavailable)
+        else:
+            scan_summary = media_library_sync_service.scan_library(db)
+            logger.info(
+                "Startup media scan summary created=%s missing=%s restored=%s sidecars=%s scanned_files=%s",
+                scan_summary["created"],
+                scan_summary["marked_missing"],
+                scan_summary["restored"],
+                scan_summary["sidecars_updated"],
+                scan_summary["scanned_files"],
+            )
         recovered_task_ids = processing_task_service.recover_interrupted_tasks(db)
     finally:
         db.close()
@@ -112,6 +118,10 @@ def create_app() -> FastAPI:
 
     # Ensure filesystem-backed media directories exist before mounting.
     settings.ensure_paths()
+
+    @created_app.exception_handler(MediaStorageUnavailableError)
+    async def media_storage_unavailable_handler(_request: Request, exc: MediaStorageUnavailableError):
+        return JSONResponse(status_code=503, content={"detail": str(exc)})
 
     base_path = settings.karaoke_base_path
     created_app.add_middleware(
@@ -148,6 +158,9 @@ def create_app() -> FastAPI:
     @created_app.get(f"{base_path}/health")
     def health_check():
         """Health check endpoint."""
+        media_unavailable = settings.media_unavailable_reason()
+        if media_unavailable:
+            return {"status": "degraded", "media": media_unavailable}
         return {"status": "healthy"}
 
     return created_app

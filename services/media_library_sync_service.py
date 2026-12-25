@@ -1,5 +1,6 @@
 """Filesystem reconciliation for persisted media library rows."""
 import logging
+import unicodedata
 from datetime import datetime
 from pathlib import Path
 
@@ -189,6 +190,9 @@ class MediaLibrarySyncService:
             return []
         results: list[Path] = []
         for candidate in media_root.rglob("*"):
+            # Hidden files: in-progress temp copies and macOS "._" AppleDouble files on exFAT.
+            if any(part.startswith(".") for part in candidate.relative_to(media_root).parts):
+                continue
             if not candidate.is_file():
                 continue
             suffix = candidate.suffix.lower()
@@ -271,7 +275,7 @@ class MediaLibrarySyncService:
         if not raw:
             return None
         if raw.startswith("/media/"):
-            return raw
+            return unicodedata.normalize("NFC", raw)
         try:
             return self.queue_service.build_media_url(Path(raw))
         except ValueError:
@@ -282,7 +286,7 @@ class MediaLibrarySyncService:
         if value is None:
             return None
         cleaned = value.strip()
-        return cleaned or None
+        return unicodedata.normalize("NFC", cleaned) if cleaned else None
 
     def _should_refresh_thumbnail(self, media_item: MediaItem, media_file: Path) -> bool:
         """Return whether scan refresh should touch the thumbnail cache for this row."""

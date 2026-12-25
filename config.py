@@ -1,4 +1,5 @@
 """Application configuration."""
+import os
 import sys
 from pathlib import Path
 from pydantic import Field
@@ -21,6 +22,21 @@ def normalize_base_path(value: str | None) -> str:
     if "//" in raw:
         raise ValueError("KARAOKE_BASE_PATH must not contain empty path segments")
     return raw
+
+
+class MediaStorageUnavailableError(RuntimeError):
+    """Raised when the media folder lives on an external drive that is not connected."""
+
+
+def unmounted_volume_root(path: Path) -> Path | None:
+    """Return the /Volumes/<drive> root of ``path`` when that external drive is not mounted (macOS)."""
+    parts = Path(path).expanduser().absolute().parts
+    if len(parts) < 3 or parts[0] != "/" or parts[1] != "Volumes":
+        return None
+    root = Path("/", "Volumes", parts[2])
+    if root.is_symlink() or os.path.ismount(root):
+        return None
+    return root
 
 
 def find_executable(name: str) -> str:
@@ -182,9 +198,29 @@ class Settings(BaseSettings):
             self.ytdlp_path = find_executable(self.ytdlp_path)
         self.ffmpeg_path = find_executable(self.ffmpeg_path.split('/')[-1])
 
-    def ensure_paths(self):
-        """Create required directories if they don't exist."""
+    def media_unavailable_reason(self) -> str | None:
+        """Explain why the media folder can't be used right now, or None when it's fine."""
+        drive = unmounted_volume_root(self.media_path)
+        if drive is not None:
+            return f"Media drive {drive} is not connected"
+        if self.media_path.exists() and not self.media_path.is_dir():
+            return f"Media path {self.media_path} is not a folder"
+        return None
+
+    def ensure_media_path(self) -> Path:
+        """Create the media folder if needed; raise when its external drive is unplugged."""
+        reason = self.media_unavailable_reason()
+        if reason:
+            raise MediaStorageUnavailableError(reason)
         self.media_path.mkdir(parents=True, exist_ok=True)
+        return self.media_path
+
+    def ensure_paths(self):
+        """Create required directories if they don't exist; media is skipped while its drive is unplugged."""
+        try:
+            self.ensure_media_path()
+        except MediaStorageUnavailableError:
+            pass
         self.cache_path.mkdir(parents=True, exist_ok=True)
         self.log_dir.mkdir(parents=True, exist_ok=True)
 

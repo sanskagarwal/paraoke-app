@@ -439,7 +439,11 @@ async def host_page(request: Request, db: Session = Depends(get_db)):
     """Admin control panel for running the party."""
     if get_admin_user(request, db) is None:
         return RedirectResponse(url=app_url("/login"), status_code=302)
-    return templates.TemplateResponse(request, "host.html", {"request": request})
+    return templates.TemplateResponse(
+        request,
+        "host.html",
+        {"request": request, "media_unavailable": settings.media_unavailable_reason()},
+    )
 
 
 @router.get("/media", response_class=HTMLResponse)

@@ -6,6 +6,16 @@
 
 {% block content %}
 <main id="host-page" class="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pb-32 pt-24 sm:px-6">
+    {% if media_unavailable %}
+    <section id="host-media-warning" role="alert" class="flex items-start gap-3 rounded-xl border border-error/40 bg-error/10 p-4 text-error">
+        <span class="material-symbols-outlined text-xl" aria-hidden="true">usb_off</span>
+        <div class="min-w-0">
+            <h2 class="font-headline text-base font-bold">{{ t('host.media_drive_missing') }}</h2>
+            <p class="mt-1 text-xs text-on-surface-variant">{{ t('host.media_drive_missing_hint') }}</p>
+            <p class="mt-1 break-all text-[11px] text-on-surface-variant">{{ media_unavailable }}</p>
+        </div>
+    </section>
+    {% endif %}
     <section id="host-stage" class="rounded-xl bg-surface-container-low p-4">
         <h2 class="flex items-center gap-2 font-headline text-base font-bold text-on-surface">
             <span class="material-symbols-outlined text-lg text-primary" aria-hidden="true">live_tv</span>

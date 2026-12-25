@@ -1077,5 +1077,7 @@
   "queue.songs_count_one": "1 首歌",
   "queue.songs_count": "{count} 首歌",
   "queue.minutes_total": "约 {minutes} 分钟",
-  "queue.drag_handle": "调整 {title} 的顺序（拖动或方向键）"
+  "queue.drag_handle": "调整 {title} 的顺序（拖动或方向键）",
+  "host.media_drive_missing": "歌曲硬盘未连接",
+  "host.media_drive_missing_hint": "请接上外置硬盘，然后重启服务器。在此之前无法播放或下载歌曲。"
 }

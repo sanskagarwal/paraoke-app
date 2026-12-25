@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import re
+import unicodedata
+from pathlib import Path
 from typing import Optional
 
 _INVALID_FILENAME_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
@@ -32,3 +34,19 @@ def build_media_stem(title: str, artist: Optional[str] = None, fallback: Optiona
 
     resolved = stem or _clean_segment(fallback or "media") or "media"
     return resolved[:_MAX_MEDIA_STEM_LENGTH].rstrip(" .-_") or "media"
+
+
+def existing_unicode_variant(path: Path) -> Path:
+    """Return ``path`` or its NFC/NFD-normalized twin, whichever exists on disk.
+
+    exFAT drives on macOS may hand back accented names (e.g. "Señorita") in a different
+    Unicode form than the one stored in the database.
+    """
+    if path.exists():
+        return path
+    raw = str(path)
+    for form in ("NFD", "NFC"):
+        candidate = Path(unicodedata.normalize(form, raw))
+        if str(candidate) != raw and candidate.exists():
+            return candidate
+    return path

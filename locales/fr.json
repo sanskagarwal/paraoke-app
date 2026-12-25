@@ -1077,5 +1077,7 @@
   "queue.songs_count_one": "1 chanson",
   "queue.songs_count": "{count} chansons",
   "queue.minutes_total": "~{minutes} min",
-  "queue.drag_handle": "Déplacer {title} (glisser ou flèches)"
+  "queue.drag_handle": "Déplacer {title} (glisser ou flèches)",
+  "host.media_drive_missing": "Disque des chansons non connecté",
+  "host.media_drive_missing_hint": "Branchez le disque externe puis redémarrez le serveur. D'ici là, les chansons ne peuvent ni être lues ni téléchargées."
 }

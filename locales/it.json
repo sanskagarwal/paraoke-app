@@ -1077,5 +1077,7 @@
   "queue.songs_count_one": "1 brano",
   "queue.songs_count": "{count} brani",
   "queue.minutes_total": "~{minutes} min",
-  "queue.drag_handle": "Riordina {title} (trascina o usa le frecce)"
+  "queue.drag_handle": "Riordina {title} (trascina o usa le frecce)",
+  "host.media_drive_missing": "Disco dei brani non collegato",
+  "host.media_drive_missing_hint": "Collega il disco esterno e riavvia il server. Fino ad allora i brani non possono essere riprodotti né scaricati."
 }

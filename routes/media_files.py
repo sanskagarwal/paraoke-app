@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, Response
 
 from config import settings
+from services.media_naming import existing_unicode_variant
 
 router = APIRouter(tags=["media"])
 
@@ -33,7 +34,7 @@ def _resolve_safe_path(base_dir: Path, relative_path: str) -> Path:
 @router.get("/media/{file_path:path}")
 def serve_media_file(file_path: str, request: Request):
     """Serve files from the configured media directory under /media/*."""
-    target = _resolve_safe_path(settings.media_path, file_path)
+    target = existing_unicode_variant(_resolve_safe_path(settings.media_path, file_path))
     if not target.exists() or not target.is_file():
         raise HTTPException(status_code=404, detail="Media file not found")
     return _revalidating_file_response(request, target)

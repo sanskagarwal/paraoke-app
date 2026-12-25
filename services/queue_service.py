@@ -5,6 +5,7 @@ import math
 import random
 import re
 import shutil
+import unicodedata
 from datetime import timedelta
 from pathlib import Path
 from typing import List, Optional
@@ -22,7 +23,7 @@ from models import (
 )
 from services.known_artists import known_artists
 from config import settings
-from services.media_naming import build_media_stem
+from services.media_naming import build_media_stem, existing_unicode_variant
 from services.media_thumbnail_service import MediaThumbnailService
 from services.task_stream_service import task_stream_manager
 from services import timed_lyrics_formats
@@ -1303,7 +1304,7 @@ class QueueService:
             return None
         if media_url.startswith("/media/"):
             relative = media_url.removeprefix("/media/")
-            return settings.media_path / relative
+            return existing_unicode_variant(settings.media_path / relative)
         if media_url.startswith("/cache/"):
             relative = media_url.removeprefix("/cache/")
             return settings.cache_path / relative
@@ -1317,13 +1318,13 @@ class QueueService:
 
         try:
             relative = resolved.relative_to(media_root)
-            return f"/media/{relative.as_posix()}"
+            return unicodedata.normalize("NFC", f"/media/{relative.as_posix()}")
         except ValueError:
             pass
 
         try:
             relative = resolved.relative_to(cache_root)
-            return f"/cache/{relative.as_posix()}"
+            return unicodedata.normalize("NFC", f"/cache/{relative.as_posix()}")
         except ValueError:
             pass
 

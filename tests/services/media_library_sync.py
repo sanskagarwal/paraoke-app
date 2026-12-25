@@ -307,6 +307,32 @@ def test_media_library_sync_service_skips_sidecars_as_primary_media(db_session, 
     finally:
         settings.media_path = original_media
 
+def test_media_library_sync_service_ignores_hidden_files_and_unicode_form(db_session, tmp_path):
+    """exFAT on macOS: skip ._ AppleDouble/temp files and match NFD names on disk to NFC rows."""
+    import unicodedata
+
+    original_media = settings.media_path
+    try:
+        settings.media_path = tmp_path / "media"
+        settings.media_path.mkdir(parents=True, exist_ok=True)
+
+        (settings.media_path / "._Señorita.mp4").write_bytes(b"\x00")
+        (settings.media_path / ".Señorita.7.primary.tmp.mp4").write_bytes(b"\x00")
+        (settings.media_path / unicodedata.normalize("NFD", "Señorita.mp4")).write_text("video", encoding="utf-8")
+        db_session.add(MediaItem(title="Señorita", media_path="/media/Señorita.mp4", missing=True))
+        db_session.commit()
+
+        summary = MediaLibrarySyncService().scan_library(db_session)
+
+        assert summary["scanned_files"] == 1
+        assert summary["created"] == 0
+        assert summary["restored"] == 1
+        row = db_session.query(MediaItem).one()
+        assert row.missing is False
+        assert row.media_path == "/media/Señorita.mp4"
+    finally:
+        settings.media_path = original_media
+
 def test_media_library_sync_service_skips_audio_scratch_files_as_primary_media(
     db_session, tmp_path
 ):

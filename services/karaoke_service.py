@@ -1167,11 +1167,12 @@ class KaraokeService:
         vocals_target = settings.media_path / f"{media_stem}.vocals{vocals_extension}"
         primary_temp = settings.media_path / f".{media_stem}.{task_id}.primary.tmp{primary_extension}"
         vocals_temp = settings.media_path / f".{media_stem}.{task_id}.vocals.tmp{vocals_extension}"
-        settings.media_path.mkdir(parents=True, exist_ok=True)
+        settings.ensure_media_path()
 
         try:
-            shutil.copy2(primary_source, primary_temp)
-            shutil.copy2(vocals_source, vocals_temp)
+            # Data-only copies: no xattrs/permission bits, which exFAT drives can't store.
+            shutil.copyfile(primary_source, primary_temp)
+            shutil.copyfile(vocals_source, vocals_temp)
             os.replace(vocals_temp, vocals_target)
             os.replace(primary_temp, primary_target)
         finally:
@@ -1184,12 +1185,13 @@ class KaraokeService:
     def _persist_primary_media(self, media_stem: str, source_path: Path) -> Path:
         """Move the finalized playable media file into durable media storage."""
         target_path = settings.media_path / f"{media_stem}{source_path.suffix.lower()}"
+        settings.ensure_media_path()
         target_path.parent.mkdir(parents=True, exist_ok=True)
         if source_path.resolve() == target_path.resolve():
             return target_path
         if target_path.exists():
             target_path.unlink()
-        shutil.move(str(source_path), str(target_path))
+        shutil.move(str(source_path), str(target_path), copy_function=shutil.copyfile)
         return target_path
 
     @staticmethod
@@ -1450,8 +1452,9 @@ class KaraokeService:
     def _install_aligned_lyrics_sidecar(media_stem: str, source_path: Path) -> Path:
         """Persist aligned lyrics JSON beside the durable media output."""
         target_path = settings.media_path / f"{media_stem}.json"
+        settings.ensure_media_path()
         target_path.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(source_path, target_path)
+        shutil.copyfile(source_path, target_path)
         return target_path
 
     def cleanup_canceled_task(self, db: Session, task: ProcessingTask):
