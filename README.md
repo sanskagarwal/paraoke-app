@@ -1,196 +1,82 @@
-# DMKaraoke
+# Paraoke
 
-![DMKaraoke](static/readme/title.webp)
+Self-hosted karaoke for house parties. Guests add songs from their phones, a Mac pulls the vocals out of the original track, and the TV shows word-by-word lyrics.
 
-DMKaraoke is a lightweight web application for home karaoke. It uses machine learning to separate vocals and create word-by-word synced lyrics. The application is **completely free**, with **no advertisements** and **zero cloud subscription fees**. It creates karaoke on your own device.
+Built mainly for **Hindi songs with Hinglish (romanized) lyrics**, plus English. It runs entirely on your own machine and is tuned for a single Apple Silicon Mac with 8 GB of RAM.
 
-## Table of Contents
+> Paraoke is a fork of [**DMKaraoke**](https://github.com/vttc08/demucs-karaoke-app) by vttc08, which provides the core app. For Docker, Linux, Windows or Nvidia setups, start with the original project.
 
-- [Quick Start](#quick-start)
-  - [Karaoke App Only](#karaoke-app-only)
-  - [Demucs/WhisperX Service](#demucswhisperx-service)
-  - [Clients](#clients)
-- [Features](#features)
-- [Screenshots](#screenshots)
-- [Comparison](#comparison)
-- [Translation](#translation)
-- [Development](#development)
-- [License](#license)
+## Features
 
-## Quick Start
+**From the original project**
+- Phone queue with live updates and YouTube search
+- Vocal removal with Demucs, with adjustable vocal volume
+- Word-by-word lyric timing with WhisperX
+- Uploads, a video trimmer, a subtitle editor and custom lyric styles
 
-This section is meant to help most people get the application running quickly with mostly default settings. For detailed configuration and usage, please review the [detailed installation guide](https://vttc08.github.io/demucs-karaoke-app/getting-started/overview/).
+**Added in this fork**
+- **Apple Silicon GPU:** vocal separation runs on the Mac's GPU (MPS).
+- **Hinglish lyrics:** Hindi and several other Indian scripts are shown in Roman letters.
+- **Auto-lyrics:** if no lyrics are found, they are transcribed from the vocals with MLX Whisper.
+- **Music-app style phone page:** one-tap add, a mini-player, song shelves, swipe to remove and drag to reorder.
+- **Phone remote:** play, skip, seek, vocals, key, tempo, lyrics size and lyrics timing.
+- **Better song picks:** searches prefer the version that matches the known song length and synced lyrics.
+- **Party prep:** paste a playlist or song list and get everything ready ahead of time.
+- **Host page:** see what's processing, retry failed songs and reset the party.
+- **Party extras:** emoji reactions on the TV, Surprise me, and an optional Christmas theme.
+- **External drive:** keep the song library on a USB drive, exFAT included.
 
-### Karaoke App Only
+## How it fits together
 
-For a typical Linux home server setup, Docker installation is recommended and it's listed here.
+| Part | Where | Port |
+| --- | --- | --- |
+| Main app (FastAPI, SQLite) | your Mac | 8000 |
+| Demucs service (vocal separation, lyric timing, auto-lyrics) | the same Mac | 8001 |
+| Stage | a desktop browser connected to the TV | `/stage` |
+| Guests | any phone browser on the same Wi-Fi | `/queue` |
 
-<details>
-<summary>Docker installation</summary>
+## Setup (Apple Silicon Mac)
 
-1. Download Docker Compose and `.env.example`.
+You need [uv](https://docs.astral.sh/uv/), FFmpeg and Deno (`brew install uv ffmpeg deno`).
+
+1. Get the code and install the main app:
 
    ```bash
-   wget https://raw.githubusercontent.com/vttc08/demucs-karaoke-app/refs/heads/main/compose.yml
-   wget https://raw.githubusercontent.com/vttc08/demucs-karaoke-app/refs/heads/main/.env.example
-   ```
-
-1. Prepare the environment and folders.
-
-   ```bash
+   git clone https://github.com/sanskagarwal/paraoke-app.git
+   cd paraoke-app
+   uv sync --python 3.12
    mkdir -p data
-   mv .env.example .env
+   cp .env.example .env
    ```
 
-   - The application runs as a non-root user by default, so the `data` folder must be created beforehand.
-   - You can change `user: uid:gid` to match your host permissions.
-
-1. Configure the environment using a text editor such as `vim` or `nano`.
-
-   - Review both the `environment` section in `compose.yml` and `.env`. The default configuration should be sufficient for most use cases.
-   > Note: Musixmatch and Last.fm tokens are required for the best lyrics experience. Without them, lyrics functionality will be degraded.
-   - [Last.fm token](https://www.last.fm/api/authentication)
-   - Musixmatch Token (desktop app required): [follow this guide](https://spicetify.app/docs/faq#sometimes-popup-lyrics-andor-lyrics-plus-seem-to-not-work)
-
-1. Start the application.
+2. Add these lines to the end of `.env`:
 
    ```bash
-   docker compose up
-   # Use `-d` to start in the background, then use `docker compose logs -f` to view logs.
+   DATABASE_URL=sqlite:///./data/karaoke.db
+   MEDIA_PATH=./data/media
+   CACHE_PATH=./data/cache
+   YTDLP_DENO_PATH=/opt/homebrew/bin/deno
+   LYRICS_PROVIDER_PRIMARY=lrclib
+   DEMUCS_API_URL=http://localhost:8001
+   DEMUCS_DEVICE=mps
    ```
 
-1. Configure the admin user and default presets.
+3. Create the admin user and the default lyric styles:
 
    ```bash
-   docker compose exec -it karaoke python scripts/admin_user.py create --username admin
-   docker compose exec -it karaoke python scripts/default_presets.py
+   uv run python scripts/admin_user.py create --username admin
+   uv run python scripts/default_presets.py
    ```
 
-Optional: configure stage loop (documentation link to be added later).
+4. Install the Demucs service. The AI models download the first time they're used.
 
-You should be able to search, download or queue existing karaoke songs.
-
-</details>
-
-### Demucs/WhisperX Service
-
-For advanced features such as vocal separation and karaoke lyrics timing, the Demucs service is required. This service can be installed on a different computer. An Nvidia GPU is preferred for CUDA acceleration, but CPU-only mode will work more slowly.
-
-> Note: I do not have a Linux machine with Nvidia graphics, so these steps have only been tested on Windows. If you have experience running GPU-accelerated machine learning in Linux or Docker, feel free to test and contribute.
-
-<details>
-<summary>Installing Demucs service</summary>
-
-1. Install [Python 3.10](https://www.python.org/downloads/release/python-3100/).
-
-   - Only Python 3.10 has been tested with all ML dependencies. Newer Python versions may not work.
-   - You can also try using `uv` or `conda`, as long as you have a working virtual environment that can run `whisperx` and `demucs`.
-
-1. Download the code.
-
-   ```powershell
-   git clone https://github.com/vttc08/demucs-karaoke-app
-   ```
-
-   - If Git is not available, you can download and extract the repository as a ZIP file, then open the resulting folder in PowerShell.
-
-1. Install dependencies.
-
-   ```powershell
-   py -3.10 -m venv .venv
-   .\.venv\Scripts\Activate.ps1
-   python -m pip install --upgrade pip
-   ```
-
-   Download [PyTorch](https://pytorch.org/get-started/locally/):
-
-   ```powershell
-   pip install torch==2.8.0+cu126 torchaudio==2.8.0+cu126 torchvision==0.23.0+cu126 --index-url https://download.pytorch.org/whl/cu126
-   ```
-
-   - Choose CPU if your GPU doesn't support CUDA.
-
-   Project dependencies:
-
-   ```powershell
-   cd demucs-karaoke-app # the location where you downloaded the code
+   ```bash
    cd demucs_svc
-   pip install -r requirements.txt
+   uv venv --python 3.12 .venv
+   uv pip install --python .venv/bin/python torch==2.8.0 torchaudio==2.8.0 -r requirements.txt
    ```
 
-1. Prepare a Hugging Face token. Some WhisperX models require authentication.
-
-   Accept the license agreement for the following models:
-
-   - [pyannote/speaker-diarization](https://huggingface.co/pyannote/speaker-diarization)
-   - [pyannote/segmentation](https://huggingface.co/pyannote/segmentation)
-
-   Generate a personal access token from [Hugging Face](https://huggingface.co/settings/tokens) and save it to a file.
-
-   ```powershell
-   New-Item -ItemType Directory -Force -Path $env:HF_HOME | Out-Null
-   $env:HF_TOKEN_PATH="$env:HF_HOME\token"
-   Set-Content -Path $env:HF_TOKEN_PATH -Value "<your_huggingface_token>"
-   ```
-
-   If `HF_HOME` is not set, check your system or user environment variables.
-
-1. Run the application.
-
-   ```powershell
-   uvicorn.exe app:app --host 0.0.0.0 --port 8001
-   ```
-
-1. Verify application health.
-
-PyTorch:
-
-   ```powershell
-   python -c "import torch, torchaudio; print(torch.__version__); print(torchaudio.__version__); print(torch.cuda.is_available())"
-   ```
-
-Web app:
-
-   ```powershell
-   (curl.exe -fsSL http://localhost:8001/health | ConvertFrom-Json).status # ok
-   (curl.exe -fsSL http://localhost:8001/health | ConvertFrom-Json).supported_backends # demucs sherpa_spleeter
-   ```
-
-#### Conda quick setup
-
-If you prefer Conda, create an environment and install the Demucs service dependencies with:
-
-```powershell
-conda create --name demucs-karaoke python=3.10
-conda activate demucs-karaoke
-cd demucs-karaoke-app\demucs_svc
-python -m pip install -r requirements.txt
-```
-
-Install the matching PyTorch build using the command above, adjusted for your CUDA or CPU setup. Then continue with the Hugging Face token, service startup, and health-check steps.
-
-</details>
-
-<details>
-<summary>Configuration web interface</summary>
-
-Navigate to [http://application:8000/login](http://application:8000/login), or use the server's IP address (and base URL, if configured). Log in, then navigate to [/settings](http://application:8000/settings).
-
-Under Karaoke Processing, enter the IP address of the server you just installed Demucs service on.
-
-- The main app server must be able to reach Demucs. Check [Troubleshooting](https://vttc08.github.io/demucs-karaoke-app/troubleshooting/) if it cannot.
-- If the Demucs service is running on another network, see the [Tailscale](https://vttc08.github.io/demucs-karaoke-app/tasks/server-administration/#tailscale) or [Cloudflare Tunnel](https://vttc08.github.io/demucs-karaoke-app/tasks/server-administration/#cloudflare-tunnel) setup guide for reachability.
-
-Scroll down to the bottom and click `Check Demucs`.
-
-For more Demucs-related configuration, please refer to [Separation Backends](https://vttc08.github.io/demucs-karaoke-app/configuration/karaoke-processing/#separation-options).
-
-</details>
-
-### Party Mode (macOS, single machine)
-
-Run the app and the Demucs service (on the M1 GPU) in the background, without auto-reload,
-keeping the Mac awake; they keep running after the terminal closes:
+## Run a party
 
 ```bash
 ./party.sh start     # prints the stage and phone URLs
@@ -199,111 +85,40 @@ keeping the Mac awake; they keep running after the terminal closes:
 ./party.sh stop
 ```
 
-### Clients
+This runs both services in the background and keeps the Mac awake.
 
-<details>
-<summary>Client requirements</summary>
+1. On the computer connected to the TV, open `http://<mac-ip>:8000/login`, sign in, then go to `/stage`.
+2. Guests scan the QR code on the stage, enter a name and add songs.
 
-You'll preferably need a desktop computer that can output video over HDMI and sound to your karaoke setup. This quick start does not cover complex karaoke AV setups. A modern web browser such as Chrome, Edge, or Firefox will work.
+If phones can't connect, check that they're on the same Wi-Fi as the Mac and that the address starts with `http://`.
 
-Android is also supported and can display the stage. On iOS devices, multi-track audio is not supported, so iPhones and iPads cannot play instrumental and vocal tracks simultaneously. See the iOS device limitations and workarounds documentation for more information.
+Paraoke is meant for a home network. Don't expose it directly to the internet.
 
-</details>
-
-## Features
-
-- **User queues**: A mobile-friendly page for searching and adding songs with real-time updates.
-- **Video and lyrics downloads**: Powered by YouTube, Musixmatch, and more; choose any karaoke style.
-- **Flexible architecture**: Heavy ML dependencies are decoupled, keeping the main application lightweight and suitable for most deployments.
-- **AI/ML karaoke processing**: Remove vocals from songs with Demucs and generate word-by-word karaoke timing with WhisperX.
-- **Customizable karaoke display**: Change the lyrics font, style, and display on stage.
-- **Bring your own media**: Upload your own songs and videos for AI/ML karaoke processing.
-- **Media editor**: Use the basic video trimmer and subtitle editor to fix minor karaoke inconsistencies.
-- **Highly configurable**: Start with sensible defaults, then fine-tune settings and scripting options.
-- **Multilingual**: Support English, Chinese, and more for the user interface and lyrics display.
-
-## Screenshots
-
-| Standard YouTube karaoke | Lyrics video + vocal removal | Immersive (MV + lyrics) |
-| --- | --- | --- |
-| ![Standard YouTube karaoke](static/readme/regularkaraoke.webp) | ![Lyrics video with vocal removal](static/readme/lyricskaraoke.webp) | ![Immersive karaoke](static/readme/immersivekaraoke.webp) |
-
-<details>
-<summary>Screenshots</summary>
-
-![Queue page](static/readme/queue.webp)
-
-![Stage](static/readme/stage.webp)
-
-![Media](static/readme/media.webp)
-
-![Settings](static/readme/settings.webp)
-
-| Subtitle Editor | Video Trimmer | Add Vocals |
-| --- | --- | --- |
-| ![Subtitle Editor](static/readme/subtitleeditor.webp) | ![Video Trimmer](static/readme/videotrimmer.webp) | ![Add Vocals](static/readme/addvocals.webp) |
-
-</details>
-
-
-## Comparison
-
-Why not YouTube karaoke (Sing King, Musisi, Zoom)?
-
-There are many applications that also use YouTube to display karaoke. The limitations of simple YouTube videos include:
-
-- Not all songs have premade karaoke versions, especially non-English songs.
-- Lyric styles and branding are not customizable.
-- Vocal backing tracks cannot be turned on or off for practice.
-
-As long as there is audio and lyrics, this app can make karaoke tracks from it.
-
-## Translation
-
-Currently, the application is translated into English, Spanish, simplified and traditional Chinese, and French. The documentation is available in English, Spanish, and simplified Chinese. You can help with translation.
-
-The translation files are located in `locales/` as `<language_code>.json` files containing key-value pairs for UI strings and their translations.
-
-```json
-  "lyrics.help_default": "Search or upload lyrics to continue.",
-```
-
-Create a new file and add your translated strings. Please ensure all keys are translated before creating a pull request.
-
-Add the locales in [`i18n_service.py`](https://github.com/vttc08/demucs-karaoke-app/blob/main/services/i18n_service.py) in `ALL_LOCALES`.
-
-It's also required to add the language to [`mkdocs.yml`](https://github.com/vttc08/demucs-karaoke-app/blob/main/docs-site/mkdocs.yml) under `i18n.languages`, this provides a fallback in MkDocs, you do not need to add documentation translations for `locales` `.json` file changes.
-
-When completed, run the following commands to validate all keys are translated.
+## Keep songs on an external drive
 
 ```bash
-uv run pytest tests/routes/pages.py::test_locale_catalogs_have_matching_keys
-uv run pytest tests/test_docs_i18n.py
-uv run python scripts/audit_i18n.py --check
+./party.sh stop
+uv run python scripts/move_media.py /Volumes/<drive>/paraoke/media --update-env
+./party.sh start
 ```
 
-Modifying translation strings is welcome too.
+The script copies and checks the library, then points the app at the drive. Your originals stay where they are unless you add `--delete-source`. Connect the drive before starting the server.
 
 ## Development
 
-For information about contributing, development setup, testing, and AI-agent workflows, see [README.dev.md](README.dev.md).
-
-To add new features or fix bugs, please create a new branch:
-
 ```bash
-git checkout -b feat/my-feature
+DEMUCS_ENV_FILE=/dev/null uv run pytest -q
 ```
 
-The project uses `uv` for dependency management. See the [development setup instructions](README.dev.md#setup) for configuring the environment with dependencies.
+- [README.dev.md](README.dev.md): development setup
+- [ARCHITECTURE.md](ARCHITECTURE.md): how the app is structured
+- [DEMUCS.md](DEMUCS.md): the Demucs service
+- [Original user guide](https://vttc08.github.io/demucs-karaoke-app/): settings and tools shared with DMKaraoke
 
-Run pytest before committing or opening a pull request:
+## Personal use
 
-```bash
-uv run pytest
-```
+Paraoke downloads videos from YouTube with yt-dlp, which may go against YouTube's terms. Use it privately, with music you have the right to use.
 
-When making a pull request, select the base branch `dev` instead of `main`.
+## Credits and license
 
-## License
-
-MIT
+Based on [DMKaraoke](https://github.com/vttc08/demucs-karaoke-app) by vttc08, whose README states the MIT license. Also uses [Demucs](https://github.com/facebookresearch/demucs), [WhisperX](https://github.com/m-bain/whisperX), [MLX Whisper](https://github.com/ml-explore/mlx-examples), [LRCLIB](https://lrclib.net) and [yt-dlp](https://github.com/yt-dlp/yt-dlp).
