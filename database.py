@@ -16,6 +16,7 @@ def init_db():
     _migrate_legacy_queue_items_if_needed()
     Base.metadata.create_all(bind=engine)
     _ensure_queue_items_columns()
+    _ensure_play_history_columns()
     _ensure_processing_tasks_columns()
     _ensure_media_items_columns()
     _migrate_media_items_file_stems_if_needed()
@@ -187,6 +188,8 @@ def _ensure_queue_items_columns(bind_engine=None):
         statements.append("ALTER TABLE queue_items ADD COLUMN whisperx_align_language_override TEXT")
     if "requester_name" not in columns:
         statements.append("ALTER TABLE queue_items ADD COLUMN requester_name TEXT")
+    if "requester_look" not in columns:
+        statements.append("ALTER TABLE queue_items ADD COLUMN requester_look TEXT")
     if "requested_lyrics_alignment" not in columns:
         statements.append(
             "ALTER TABLE queue_items ADD COLUMN requested_lyrics_alignment BOOLEAN NOT NULL DEFAULT 0"
@@ -206,6 +209,18 @@ def _ensure_queue_items_columns(bind_engine=None):
     with target_engine.begin() as conn:
         for statement in statements:
             conn.execute(text(statement))
+
+
+def _ensure_play_history_columns(bind_engine=None):
+    """Ensure incremental play-history columns exist on older SQLite databases."""
+    target_engine = bind_engine or engine
+    inspector = inspect(target_engine)
+    if "play_history" not in inspector.get_table_names():
+        return
+    columns = {column["name"] for column in inspector.get_columns("play_history")}
+    if "requester_look" not in columns:
+        with target_engine.begin() as conn:
+            conn.execute(text("ALTER TABLE play_history ADD COLUMN requester_look TEXT"))
 
 
 def _ensure_processing_tasks_columns(bind_engine=None):

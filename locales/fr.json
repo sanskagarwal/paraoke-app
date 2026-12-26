@@ -1027,6 +1027,8 @@
   "queue.more_controls": "Plus de commandes",
   "queue.host_controls": "Commandes de l'hôte",
   "queue.name_hint": "Votre nom s'affiche sur la TV quand c'est votre tour.",
+  "queue.look_title": "Votre icône et votre couleur",
+  "queue.look_failed": "Impossible d'enregistrer votre icône. Réessayez.",
   "queue.add": "Ajouter",
   "queue.add_options": "Ajouter avec options",
   "queue.added_toast": "Ajoutée : {title}",

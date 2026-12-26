@@ -1027,6 +1027,8 @@
   "queue.more_controls": "更多控制",
   "queue.host_controls": "主持人控制",
   "queue.name_hint": "轮到你时，你的名字会显示在电视上。",
+  "queue.look_title": "你的图标和颜色",
+  "queue.look_failed": "无法保存图标，请重试。",
   "queue.add": "添加",
   "queue.add_options": "带选项添加",
   "queue.added_toast": "已添加：{title}",

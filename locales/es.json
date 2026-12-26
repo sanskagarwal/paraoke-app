@@ -1027,6 +1027,8 @@
   "queue.more_controls": "Más controles",
   "queue.host_controls": "Controles del anfitrión",
   "queue.name_hint": "Tu nombre aparece en la TV cuando te toca.",
+  "queue.look_title": "Tu icono y color",
+  "queue.look_failed": "No se pudo guardar tu icono. Inténtalo de nuevo.",
   "queue.add": "Añadir",
   "queue.add_options": "Añadir con opciones",
   "queue.added_toast": "Añadida: {title}",

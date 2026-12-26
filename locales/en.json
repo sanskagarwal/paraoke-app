@@ -1027,6 +1027,8 @@
   "queue.more_controls": "More controls",
   "queue.host_controls": "Host controls",
   "queue.name_hint": "Your name shows on the TV when it's your turn.",
+  "queue.look_title": "Your icon and color",
+  "queue.look_failed": "Couldn't save your icon. Try again.",
   "queue.add": "Add",
   "queue.add_options": "Add with options",
   "queue.added_toast": "Added: {title}",

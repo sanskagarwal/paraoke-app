@@ -153,9 +153,10 @@ function renderQueueStageItem(item, layout) {
         statusHtml = `<span class="queue-status-chip queue-status-next"><span class="material-symbols-outlined text-[13px]">skip_next</span>${escapeHtml(t('queue.next_chip'))}</span>`;
     }
     const isMine = isMyQueueItem(item);
-    const who = isMine
+    const name = isMine
         ? `<span class="queue-mine-chip">${escapeHtml(t('queue.you'))}</span>`
-        : (item.requested_by_name ? escapeHtml(item.requested_by_name) : '');
+        : (item.requested_by_name ? `<span>${escapeHtml(item.requested_by_name)}</span>` : '');
+    const who = name && `${window.ParaokeGuestLooks.badge(item.requested_by_look)}${name}`;
     const subtitle = [who, item.artist ? escapeHtml(item.artist) : ''].filter(Boolean).join('<span aria-hidden="true"> · </span>');
     const duration = Number(item.duration_seconds) > 0 && !isProcessing
         ? `<span class="queue-row-duration">${formatClock(Number(item.duration_seconds))}</span>`
@@ -563,6 +564,10 @@ function updateRemoteNowPlaying(queue) {
                     ? t('queue.requested_by', { name: playing.requested_by_name })
                     : (playing.artist || ''))
             : '';
+    }
+    const lookEl = document.getElementById('remote-now-look');
+    if (lookEl) {
+        lookEl.innerHTML = playing?.requested_by_name ? window.ParaokeGuestLooks.badge(playing.requested_by_look) : '';
     }
     lyricsLink?.classList.toggle('hidden', !playing);
     updateMiniPlayer();

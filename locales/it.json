@@ -1027,6 +1027,8 @@
   "queue.more_controls": "Altri controlli",
   "queue.host_controls": "Controlli host",
   "queue.name_hint": "Il tuo nome appare sulla TV quando tocca a te.",
+  "queue.look_title": "La tua icona e il tuo colore",
+  "queue.look_failed": "Impossibile salvare l'icona. Riprova.",
   "queue.add": "Aggiungi",
   "queue.add_options": "Aggiungi con opzioni",
   "queue.added_toast": "Aggiunto: {title}",

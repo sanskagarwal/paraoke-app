@@ -244,7 +244,7 @@ function renderPresenceList() {
     queuePresenceCount.textContent = t('queue.people_here_count', { count: queuePresenceUsers.length });
     queuePresenceList.innerHTML = queuePresenceUsers.map((user) => `
         <span class="inline-flex items-center gap-2 rounded-full border border-outline-variant/20 bg-surface-container-highest px-3 py-2 text-sm font-semibold text-on-surface">
-            <span class="h-2 w-2 rounded-full bg-primary"></span>
+            ${window.ParaokeGuestLooks.badge(user.look) || '<span class="h-2 w-2 rounded-full bg-primary"></span>'}
             <span>${escapeHtml(user.display_name || t('common.guest'))}</span>
             ${user.connection_count > 1 ? `<span class="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">x${user.connection_count}</span>` : ''}
         </span>
@@ -258,6 +258,7 @@ function upsertPresenceUser(user) {
     const nextUser = {
         guest_id: user.guest_id,
         display_name: sanitizePresenceValue(user.display_name, 40) || t('common.guest'),
+        look: user.look || null,
         joined_at: user.joined_at || null,
         connection_count: Number.isFinite(Number(user.connection_count)) ? Number(user.connection_count) : 1,
     };

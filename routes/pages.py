@@ -31,6 +31,14 @@ from services.subtitle_workflow_service import (
 from services.stage_lobby_service import StageLobbyService
 from services.admin_code import current_admin_code, is_valid_admin_code
 from services.auth_service import ADMIN_SESSION_COOKIE, SESSION_DAYS, AuthService
+from services.guest_look import (
+    LOOK_COLORS,
+    LOOK_COOKIE,
+    LOOK_ICONS,
+    parse_look,
+    pick_look,
+    set_look_cookie,
+)
 from services.login_attempt_service import login_attempt_limiter
 from services.i18n_service import (
     LOCALE_COOKIE,
@@ -40,6 +48,7 @@ from services.i18n_service import (
     supported_locale_options,
     translate,
 )
+from services.websocket_manager import manager
 from config import settings
 
 logger = logging.getLogger(__name__)
@@ -369,7 +378,11 @@ async def queue_page(request: Request, db: Session = Depends(get_db)):
         decode_singer_cookie(request.cookies.get(SINGER_COOKIE)),
         max_length=40,
     )
-    return templates.TemplateResponse(
+    saved_look = parse_look(request.cookies.get(LOOK_COOKIE))
+    guest_look = saved_look or pick_look(
+        user["look"] for user in manager.get_queue_presence_snapshot()
+    )
+    response = templates.TemplateResponse(
         request,
         "queue.html",
         {
@@ -379,12 +392,18 @@ async def queue_page(request: Request, db: Session = Depends(get_db)):
             "movable_index_by_id": movable_index_by_id,
             "singer_name": singer_name,
             "needs_singer_name": not singer_name,
+            "guest_look": guest_look,
+            "look_icons": LOOK_ICONS,
+            "look_colors": LOOK_COLORS,
             "is_admin": is_admin,
             "can_edit_queue": is_admin or settings.queue_party_mode,
             "stage_vocals_volume_default": runtime_settings.stage_vocals_volume_default,
             "ws_heartbeat_interval_seconds": settings.ws_heartbeat_interval,
         },
     )
+    if saved_look is None:
+        set_look_cookie(response, request, guest_look)
+    return response
 
 
 @router.get("/queue/lyrics", response_class=HTMLResponse)

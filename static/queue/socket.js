@@ -296,6 +296,7 @@ class QueueWebSocket {
         return {
             guest_id: this.guestId,
             display_name: getCurrentSingerName(),
+            look: getCookieValue('karaoke_look'),
             tab_id: this.tabId,
             page: 'queue',
         };

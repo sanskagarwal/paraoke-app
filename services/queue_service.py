@@ -133,6 +133,7 @@ class QueueService:
         requester_id: str | None = None,
         requester_session_id: str | None = None,
         requester_name: str | None = None,
+        requester_look: str | None = None,
         owner_guest_id: str | None = None,
     ) -> QueueItemResponse:
         """
@@ -197,6 +198,7 @@ class QueueService:
             user_id=normalized_owner_guest_id or normalized_requester_id,
             session_id=self._normalize_optional_metadata(requester_session_id),
             requester_name=self._normalize_optional_metadata(requester_name),
+            requester_look=requester_look,
             whisperx_align_language_override=self._normalize_optional_metadata(
                 item.whisperx_align_language_override
             ),
@@ -416,10 +418,24 @@ class QueueService:
                 title=(media.title if media else None) or "Unknown",
                 artist=media.artist if media else None,
                 requester_name=item.requester_name,
+                requester_look=item.requester_look,
                 requested_karaoke=bool(item.requested_karaoke),
                 outcome=outcome,
             )
         )
+
+    def change_guest_look(self, db: Session, guest_id: str, look: str) -> List[QueueItemResponse]:
+        """Give a guest's queued songs their new look; returns the changed songs."""
+        items = [
+            item
+            for item in self._get_active_queue_items(db)
+            # No look means an admin queued it for someone else, so user_id isn't the singer.
+            if item.user_id == guest_id and item.requester_look not in (None, look)
+        ]
+        for item in items:
+            item.requester_look = look
+        db.commit()
+        return [self._to_response(item) for item in items]
 
     def clear_play_history(self, db: Session) -> int:
         """Delete all play history rows; returns how many were removed."""
@@ -443,6 +459,7 @@ class QueueService:
                 title=row.title,
                 artist=row.artist,
                 requested_by_name=row.requester_name,
+                requested_by_look=row.requester_look,
                 is_karaoke=row.requested_karaoke,
                 outcome=row.outcome,
                 thumbnail=(
@@ -1011,6 +1028,7 @@ class QueueService:
             title=media.title,
             artist=media.artist,
             requested_by_name=item.requester_name,
+            requested_by_look=item.requester_look,
             is_karaoke=bool(item.requested_karaoke),
             status=QueueStatus(item.status),
             thumbnail=self._thumbnail_for_media(media_path, media.youtube_id),

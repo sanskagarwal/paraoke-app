@@ -41,10 +41,12 @@ function renderPlayHistory(entries) {
     const rows = entries.map((entry) => {
         const thumbnail = escapeHtml(appUrl(entry.thumbnail || '/static/karaoke-icon.png'));
         const details = [
-            entry.requested_by_name,
-            formatHistoryTime(entry.played_at),
-            entry.outcome === 'skipped' ? t('queue.history_skipped') : null,
-        ].filter(Boolean).map((part) => escapeHtml(part)).join(' • ');
+            entry.requested_by_name
+                ? `${window.ParaokeGuestLooks.badge(entry.requested_by_look)}<span>${escapeHtml(entry.requested_by_name)}</span>`
+                : null,
+            escapeHtml(formatHistoryTime(entry.played_at)),
+            entry.outcome === 'skipped' ? escapeHtml(t('queue.history_skipped')) : null,
+        ].filter(Boolean).join(' • ');
         return `<article class="queue-history-entry flex items-center gap-3 rounded-xl bg-surface-container px-3 py-2 opacity-70 ${entry.media_id ? 'cursor-pointer' : ''}" data-history-id="${entry.id}">
             <img src="${thumbnail}" alt="" class="queue-history-cover" loading="lazy" decoding="async" />
             <div class="min-w-0 flex-1">

@@ -85,6 +85,7 @@ class QueueItem(Base):
     user_id = Column(String, nullable=True)
     session_id = Column(String, nullable=True)
     requester_name = Column(String, nullable=True)
+    requester_look = Column(String, nullable=True)
     whisperx_align_language_override = Column(String, nullable=True)
     process_lyrics_lines = Column(Boolean, default=False, nullable=False)
     max_line_length = Column(Integer, nullable=True)
@@ -148,6 +149,7 @@ class PlayHistory(Base):
     title = Column(String, nullable=False)
     artist = Column(String, nullable=True)
     requester_name = Column(String, nullable=True)
+    requester_look = Column(String, nullable=True)
     requested_karaoke = Column(Boolean, default=False, nullable=False)
     outcome = Column(String, nullable=False)
     played_at = Column(DateTime, default=utc_now, nullable=False, index=True)
@@ -403,6 +405,7 @@ class QueueItemResponse(BaseModel):
     title: str
     artist: Optional[str] = None
     requested_by_name: Optional[str] = None
+    requested_by_look: Optional[str] = None
     can_remove: bool = False
     can_control_stage: bool = False
     can_cancel_task: bool = False
@@ -436,6 +439,12 @@ class QueueItemResponse(BaseModel):
     created_at: datetime
 
 
+class GuestLookRequest(BaseModel):
+    """A guest picking their icon and colour."""
+
+    look: str
+
+
 class PlayHistoryResponse(BaseModel):
     """Recently played song."""
 
@@ -444,6 +453,7 @@ class PlayHistoryResponse(BaseModel):
     title: str
     artist: Optional[str] = None
     requested_by_name: Optional[str] = None
+    requested_by_look: Optional[str] = None
     is_karaoke: bool
     outcome: Literal["completed", "skipped"]
     thumbnail: Optional[str] = None

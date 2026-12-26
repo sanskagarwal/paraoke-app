@@ -15,7 +15,7 @@ document.getElementById('reaction-bar')?.addEventListener('click', (event) => {
     if (now - lastReactionSentAt < REACTION_CLIENT_COOLDOWN_MS) return;
     const sent = queueWebSocket?.send({
         type: 'reaction',
-        data: { reaction: button.dataset.reaction, name: getCurrentSingerName() },
+        data: { reaction: button.dataset.reaction, name: getCurrentSingerName(), look: getCookieValue('karaoke_look') },
     });
     if (!sent) return;
     lastReactionSentAt = now;

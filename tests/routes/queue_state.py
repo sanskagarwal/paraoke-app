@@ -479,6 +479,7 @@ def test_get_queue_presence_route_returns_users(client):
     manager._queue_presence = {
         "guest-1": {
             "display_name": "Alex",
+            "look": None,
             "joined_at": "2026-05-07T00:00:00",
             "tab_ids": {"tab-1"},
         }

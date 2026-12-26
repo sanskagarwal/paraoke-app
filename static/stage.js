@@ -1170,12 +1170,20 @@ function updateNowPlayingMeta(item) {
     const artist = item.artist || t("stage.lobby_artist");
     if (item.requested_by_name) {
         const hat = window.ParaokeXmasIcons?.santaHat || "";
-        nowPlayingArtist.innerHTML = `${escapeHtml(artist)} · <span class="stage-singer"><span class="stage-singer__hat" aria-hidden="true">${hat}</span><span class="stage-singer__mic" aria-hidden="true">🎤 </span>${escapeHtml(item.requested_by_name)}</span>`;
+        const badge = window.ParaokeGuestLooks.badge(item.requested_by_look)
+            || '<span class="stage-singer__mic" aria-hidden="true">🎤 </span>';
+        nowPlayingArtist.innerHTML = `${escapeHtml(artist)} · ${badge}<span class="stage-singer"><span class="stage-singer__hat" aria-hidden="true">${hat}</span>${escapeHtml(item.requested_by_name)}</span>`;
     } else {
         nowPlayingArtist.textContent = artist;
     }
     const modeLabel = item.is_karaoke ? t("app.karaoke") : t("app.original");
     nowPlayingBadge.textContent = item.lyrics_auto ? `${modeLabel} · ${t("stage.auto_lyrics")}` : modeLabel;
+}
+
+/** Singer name with their badge as HTML, or "" when nobody is attached to the song. */
+function singerHtml(item) {
+    if (!item?.requested_by_name) return "";
+    return `${window.ParaokeGuestLooks.badge(item.requested_by_look)}<span>${escapeHtml(item.requested_by_name)}</span>`;
 }
 
 function syncStageBackgroundEligibility() {
@@ -1326,7 +1334,7 @@ function syncLobbyVisibility() {
 const STAGE_REACTION_MAX_ACTIVE = 30;
 const STAGE_REACTION_DURATION_MS = 4200;
 
-function spawnStageReaction(reaction, name) {
+function spawnStageReaction(reaction, name, look) {
     const icon = window.ParaokeXmasIcons?.get(reaction);
     if (!stageReactions || !icon) return;
     if (stageReactions.childElementCount >= STAGE_REACTION_MAX_ACTIVE) {
@@ -1355,7 +1363,7 @@ function spawnStageReaction(reaction, name) {
     if (typeof name === "string" && name.trim()) {
         const label = document.createElement("span");
         label.className = "stage-reaction__name";
-        label.textContent = name.trim();
+        label.innerHTML = `${window.ParaokeGuestLooks.badge(look)}<span>${escapeHtml(name.trim())}</span>`;
         bubble.appendChild(label);
     }
     stageReactions.appendChild(bubble);
@@ -1600,7 +1608,7 @@ function renderLobbyQueue(queue) {
     }
     const rows = upcoming.slice(0, STAGE_LOBBY_QUEUE_LIMIT).map((item, index) => {
         const status = item.status === "ready" ? t("common.ready") : t("queue.processing_ai");
-        const meta = [item.requested_by_name, status].filter(Boolean).map((part) => escapeHtml(part)).join(" • ");
+        const meta = [singerHtml(item), escapeHtml(status)].filter(Boolean).join(" • ");
         return `
             <li class="stage-lobby__queue-item">
                 <span class="stage-lobby__queue-index">${index + 1}</span>
@@ -2722,7 +2730,8 @@ function updateUpNextToast(mediaElement) {
     );
     if (visible) {
         upNextToastTitle.textContent = next.title || "";
-        upNextToastSinger.textContent = next.requested_by_name || "";
+        const singer = singerHtml(next);
+        if (upNextToastSinger.innerHTML !== singer) upNextToastSinger.innerHTML = singer;
     }
     upNextToast.classList.toggle("is-visible", visible);
 }
@@ -2751,7 +2760,7 @@ function renderQueuePreview(queue) {
                 <img src="${escapeHtml(window.KaraokeURLs.appUrl(playing.thumbnail || "/static/karaoke-icon.png"))}" alt="" loading="lazy" decoding="async" />
                 <div class="min-w-0 flex-1">
                     <p class="truncate text-sm font-bold text-primary">${escapeHtml(playing.title)}</p>
-                    <p class="truncate text-[11px] text-on-surface-variant">${escapeHtml(playing.requested_by_name || "")}</p>
+                    <p class="truncate text-[11px] text-on-surface-variant">${singerHtml(playing)}</p>
                 </div>
             </div>
             ${sectionLabel(t("stage.up_next"))}`
@@ -2763,7 +2772,7 @@ function renderQueuePreview(queue) {
                 <img src="${escapeHtml(window.KaraokeURLs.appUrl(item.thumbnail || "/static/karaoke-icon.png"))}" alt="" loading="lazy" decoding="async" />
                 <div class="min-w-0 flex-1">
                     <p class="truncate text-sm font-medium text-on-surface">${escapeHtml(item.title)}</p>
-                    <p class="truncate text-[11px] text-on-surface-variant">${escapeHtml(item.requested_by_name || "")}</p>
+                    <p class="truncate text-[11px] text-on-surface-variant">${singerHtml(item)}</p>
                 </div>
             </div>`).join("")
         : "";
@@ -2788,7 +2797,7 @@ function renderQueuePreview(queue) {
                 : (item.status === "downloading" || item.status === "processing")
                 ? (item.processing_progress != null ? `${t("queue.processing_ai")} ${item.processing_progress}%` : t("queue.processing_ai"))
                 : t("queue.in_queue");
-            const subtitle = [item.requested_by_name, status].filter(Boolean).map((part) => escapeHtml(part)).join(" • ");
+            const subtitle = [singerHtml(item), escapeHtml(status)].filter(Boolean).join(" • ");
             return `
             <div class="stage-queue-row bg-surface-container-high">
                 <img src="${thumbnail}" alt="" loading="lazy" decoding="async" />
@@ -3058,6 +3067,11 @@ function connectStageWebSocket(force = false) {
                 if (queueResponse.ok) {
                     const queue = await queueResponse.json();
                     renderQueuePreview(queue);
+                    const playing = queue.find((item) => item.id === currentItem?.id);
+                    if (playing && playing.requested_by_look !== currentItem.requested_by_look) {
+                        currentItem.requested_by_look = playing.requested_by_look;
+                        updateNowPlayingMeta(currentItem);
+                    }
                 }
                 return;
             }
@@ -3127,7 +3141,7 @@ function connectStageWebSocket(force = false) {
                 return;
             }
             if (messageType === "reaction") {
-                spawnStageReaction(message?.data?.reaction, message?.data?.name);
+                spawnStageReaction(message?.data?.reaction, message?.data?.name, message?.data?.look);
                 return;
             }
             if (messageType === "stage_state_update") {

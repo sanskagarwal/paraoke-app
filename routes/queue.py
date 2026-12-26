@@ -6,11 +6,12 @@ import math
 import time
 from collections import deque
 from typing import List
-from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
 from sqlalchemy.orm import Session
 from config import settings
 from database import get_db
 from models import (
+    GuestLookRequest,
     MediaItem,
     PlayHistoryResponse,
     QueueItem,
@@ -22,6 +23,7 @@ from models import (
 )
 from routes.auth import auth_service, get_admin_user, require_admin_user, require_queue_editor
 from services.singer_cookie import SINGER_COOKIE, decode_singer_cookie
+from services.guest_look import LOOK_COOKIE, parse_look, set_look_cookie
 from services.home_shelves import build_home_shelves
 from services.lyrics_service import LyricsService
 from services.lyrics_preset_service import (
@@ -229,6 +231,7 @@ async def add_to_queue(
     requester_name = _normalize_presence_value(
         decode_singer_cookie(request.cookies.get(SINGER_COOKIE)), max_length=40
     )
+    requester_look = parse_look(request.cookies.get(LOOK_COOKIE))
     queue_as_guest_id: str | None = None
     if item.queue_as_name is not None:
         if not is_admin:
@@ -238,6 +241,7 @@ async def add_to_queue(
             )
         requester_name = _normalize_presence_value(item.queue_as_name, max_length=40)
         queue_as_guest_id = _validated_queue_as_guest_id(item)
+        requester_look = manager.get_guest_look(queue_as_guest_id)
     elif item.queue_as_guest_id is not None:
         raise HTTPException(
             status_code=403,
@@ -261,6 +265,7 @@ async def add_to_queue(
                 request.cookies.get("karaoke_queue_tab_id")
             ),
             requester_name=requester_name,
+            requester_look=requester_look,
             owner_guest_id=queue_as_guest_id,
         )
     except AlreadyQueuedError as exc:
@@ -281,6 +286,31 @@ def get_queue(request: Request, db: Session = Depends(get_db)):
         is_admin=is_admin,
         requester_id=_current_guest_id(request),
     )
+
+
+@router.post("/look")
+async def set_guest_look(
+    payload: GuestLookRequest,
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+):
+    """Save the caller's icon and colour, also on songs they already queued."""
+    look = parse_look(payload.look)
+    if look is None:
+        raise HTTPException(status_code=422, detail="Unknown icon or color")
+    set_look_cookie(response, request, look)
+    guest_id = _current_guest_id(request)
+    if guest_id:
+        for item in queue_service.change_guest_look(db, guest_id, look):
+            # Permissions differ per viewer, so let every phone keep the ones it has.
+            await manager.broadcast_queue_item_updated(
+                item.model_dump(
+                    mode="json",
+                    exclude={"can_remove", "can_control_stage", "can_cancel_task", "can_retry_task"},
+                )
+            )
+    return {"look": look}
 
 
 @router.get("/presence")
@@ -734,6 +764,7 @@ async def websocket_endpoint(websocket: WebSocket, db: Session = Depends(get_db)
                         guest_id=guest_id,
                         display_name=display_name,
                         tab_id=tab_id,
+                        look=parse_look(payload.get("look")),
                     )
                 else:
                     await manager.update_queue_presence(
@@ -741,6 +772,7 @@ async def websocket_endpoint(websocket: WebSocket, db: Session = Depends(get_db)
                         guest_id=guest_id,
                         display_name=display_name,
                         tab_id=tab_id,
+                        look=parse_look(payload.get("look")),
                     )
                 continue
 
@@ -757,7 +789,9 @@ async def websocket_endpoint(websocket: WebSocket, db: Session = Depends(get_db)
                     continue
                 reaction_times.append(now)
                 await manager.broadcast_reaction(
-                    reaction, _normalize_presence_value(payload.get("name"), max_length=24)
+                    reaction,
+                    _normalize_presence_value(payload.get("name"), max_length=24),
+                    parse_look(payload.get("look")),
                 )
                 continue
 

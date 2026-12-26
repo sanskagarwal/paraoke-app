@@ -297,13 +297,15 @@ class ConnectionManager:
             websocket,
         )
 
-    async def broadcast_reaction(self, reaction: str, name: str | None) -> None:
+    async def broadcast_reaction(
+        self, reaction: str, name: str | None, look: str | None = None
+    ) -> None:
         """Show a guest reaction on every connected stage display."""
         targets = await self._get_connections_by_roles({"stage"})
         await self._broadcast_to_connections(
             {
                 "type": "reaction",
-                "data": {"reaction": reaction, "name": name},
+                "data": {"reaction": reaction, "name": name, "look": look},
                 "timestamp": self._timestamp(),
             },
             targets,
@@ -403,6 +405,7 @@ class ConnectionManager:
             {
                 "guest_id": guest_id,
                 "display_name": presence["display_name"],
+                "look": presence["look"],
                 "joined_at": presence["joined_at"],
                 "connection_count": len(presence["tab_ids"]),
             }
@@ -410,6 +413,10 @@ class ConnectionManager:
         ]
         users.sort(key=lambda item: (item["joined_at"], item["display_name"], item["guest_id"]))
         return users
+
+    def get_guest_look(self, guest_id: str | None) -> str | None:
+        """Return the look of a connected guest."""
+        return self._queue_presence.get(guest_id, {}).get("look")
 
     def _build_presence_payload(self, guest_id: str) -> dict[str, Any] | None:
         """Build a single-presence payload for websocket events."""
@@ -419,6 +426,7 @@ class ConnectionManager:
         return {
             "guest_id": guest_id,
             "display_name": presence["display_name"],
+            "look": presence["look"],
             "joined_at": presence["joined_at"],
             "connection_count": len(presence["tab_ids"]),
         }
@@ -430,6 +438,7 @@ class ConnectionManager:
         guest_id: str,
         display_name: str,
         tab_id: str,
+        look: str | None = None,
     ):
         """Register or refresh queue-page presence for a websocket connection."""
         join_payload = None
@@ -451,15 +460,20 @@ class ConnectionManager:
             if existing is None:
                 self._queue_presence[guest_id] = {
                     "display_name": display_name,
+                    "look": look,
                     "joined_at": now,
                     "tab_ids": {tab_id},
                 }
                 join_payload = self._build_presence_payload(guest_id)
             else:
-                name_changed = bool(display_name) and display_name != existing["display_name"]
+                changed = (display_name or existing["display_name"], look or existing["look"]) != (
+                    existing["display_name"],
+                    existing["look"],
+                )
                 existing["display_name"] = display_name or existing["display_name"]
+                existing["look"] = look or existing["look"]
                 existing["tab_ids"].add(tab_id)
-                if name_changed:
+                if changed:
                     update_payload = self._build_presence_payload(guest_id)
             snapshot = self.get_queue_presence_snapshot()
 
@@ -488,6 +502,7 @@ class ConnectionManager:
         guest_id: str,
         display_name: str,
         tab_id: str,
+        look: str | None = None,
     ):
         """Update queue presence display name after a local rename."""
         update_payload = None
@@ -517,6 +532,7 @@ class ConnectionManager:
                 }
                 presence["tab_ids"].add(tab_id)
                 presence["display_name"] = display_name or presence["display_name"]
+                presence["look"] = look or presence["look"]
                 update_payload = self._build_presence_payload(guest_id)
         if presence is None:
             await self.register_queue_presence(
@@ -524,6 +540,7 @@ class ConnectionManager:
                 guest_id=guest_id,
                 display_name=display_name,
                 tab_id=tab_id,
+                look=look,
             )
             return
 

@@ -1042,3 +1042,69 @@ body.has-mini-player {
     transition: transform 160ms ease;
 }
 .xmas-switch[aria-checked="true"] .xmas-switch__knob { transform: translateX(1.25rem); }
+
+/* A guest's icon on their colour, sized by the text around it. */
+.guest-badge {
+    display: inline-flex;
+    width: 1.5em;
+    height: 1.5em;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    background: var(--look);
+    color: #14121f;
+    vertical-align: middle;
+}
+.guest-badge .material-symbols-outlined { font-size: 1.05em; }
+.guest-badge + * { margin-left: 0.35em; }
+.guest-badge-slot:not(:empty) { margin-right: 0.35em; }
+
+.look-picker {
+    --look: #5aa9ff;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin-top: 1rem;
+}
+.look-picker__row {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.5rem;
+    justify-items: center;
+}
+.look-picker__row--colors { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.look-picker label { position: relative; cursor: pointer; }
+.look-picker input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+.look-picker__icon,
+.look-picker__color {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    transition: transform 120ms ease, background-color 120ms ease;
+}
+.look-picker__icon {
+    width: 2.75rem;
+    height: 2.75rem;
+    background: rgb(255 255 255 / 0.08);
+    color: #c9c5d0;
+}
+.look-picker__color {
+    width: 2rem;
+    height: 2rem;
+    background: var(--swatch);
+}
+.look-picker input:checked + .look-picker__icon {
+    background: var(--look);
+    color: #14121f;
+    transform: scale(1.08);
+}
+.look-picker input:checked + .look-picker__color { box-shadow: 0 0 0 3px #1f1c33, 0 0 0 5px #fff; }
+.look-picker input:focus-visible + span { outline: 2px solid #00f2ff; outline-offset: 4px; }
