@@ -38,13 +38,16 @@ wait_for_http() {
 }
 
 print_urls() {
-    local ip host
+    local ip host code
     ip="$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || echo "<mac-ip>")"
     host="$(scutil --get LocalHostName 2>/dev/null || hostname -s)"
     echo
     echo "  Stage (TV):   http://localhost:$APP_PORT/stage"
     echo "  Phones:       http://$ip:$APP_PORT/queue"
     echo "  Phones (alt): http://$host.local:$APP_PORT/queue"
+    # The app logs a code at every start; the last one belongs to the current run.
+    code="$(sed -n 's/.*Admin code: //p' "$LOG_DIR/party-app.log" 2>/dev/null | tail -n 1 || true)"
+    [[ -n "$code" ]] && echo "  Admin code:   $code  (tap your name on the phone → Join as admin)"
     echo
 }
 

@@ -79,7 +79,7 @@ You need [uv](https://docs.astral.sh/uv/), FFmpeg and Deno (`brew install uv ffm
 ## Run a party
 
 ```bash
-./party.sh start     # prints the stage and phone URLs
+./party.sh start     # prints the stage and phone URLs, and the admin code
 ./party.sh status
 ./party.sh logs
 ./party.sh stop
@@ -87,8 +87,11 @@ You need [uv](https://docs.astral.sh/uv/), FFmpeg and Deno (`brew install uv ffm
 
 This runs both services in the background and keeps the Mac awake.
 
-1. On the computer connected to the TV, open `http://<mac-ip>:8000/login`, sign in, then go to `/stage`.
+1. On the computer connected to the TV, open `http://<mac-ip>:8000/stage` and enter the admin code.
 2. Guests scan the QR code on the stage, enter a name and add songs.
+3. To control the party from your phone, tap your name, then **Join as admin**, and enter the same code.
+
+The code changes at every restart. Set `ADMIN_CODE` in `.env` to keep the same one.
 
 If phones can't connect, check that they're on the same Wi-Fi as the Mac and that the address starts with `http://`.
 

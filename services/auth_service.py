@@ -80,6 +80,13 @@ class AuthService:
             return None
         return admin
 
+    def get_or_create_primary_admin(self, db: Session) -> AdminUser:
+        """Return the first admin, creating one with an unknown password when there is none."""
+        admin = db.query(AdminUser).order_by(AdminUser.id).first()
+        if admin is not None:
+            return admin
+        return self.create_or_update_admin(db, "admin", secrets.token_urlsafe(32))
+
     def create_admin_session(self, db: Session, admin: AdminUser) -> tuple[str, datetime]:
         """Create a persisted session and return the raw cookie token."""
         token = secrets.token_urlsafe(SESSION_TOKEN_BYTES)

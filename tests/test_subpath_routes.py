@@ -89,7 +89,7 @@ def test_app_serves_pages_assets_api_and_websocket_under_configured_subpath(tmp_
 
         stage_redirect = client.get("/karaoke/stage", follow_redirects=False)
         assert stage_redirect.status_code == 302
-        assert stage_redirect.headers["location"] == "/karaoke/login"
+        assert stage_redirect.headers["location"] == "/karaoke/login?next=%2Fkaraoke%2Fstage"
 
         service = AuthService()
         with testing_session_local() as db:

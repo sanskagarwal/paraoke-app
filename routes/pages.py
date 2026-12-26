@@ -3,7 +3,7 @@ import logging
 import socket
 import threading
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urlencode, urlparse
 
 from fastapi import APIRouter, Request, Depends, Form, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -29,6 +29,7 @@ from services.subtitle_workflow_service import (
     subtitle_workflow_service,
 )
 from services.stage_lobby_service import StageLobbyService
+from services.admin_code import current_admin_code, is_valid_admin_code
 from services.auth_service import ADMIN_SESSION_COOKIE, SESSION_DAYS, AuthService
 from services.login_attempt_service import login_attempt_limiter
 from services.i18n_service import (
@@ -169,6 +170,9 @@ def safe_next_url(next_url: str | None) -> str:
     if parsed.scheme or parsed.netloc:
         return app_url("/queue")
     path = parsed.path or "/queue"
+    # Browsers read "//host" and "/\\host" as another site.
+    if path.startswith("//") or "\\" in path:
+        return app_url("/queue")
     base_path = settings.karaoke_base_path
     if base_path:
         if not (path == base_path or path.startswith(f"{base_path}/")):
@@ -181,6 +185,9 @@ def safe_next_url(next_url: str | None) -> str:
 
 templates.env.globals["t"] = t
 templates.env.globals["current_locale"] = current_locale
+templates.env.globals["admin_code_inputmode"] = lambda: (
+    "numeric" if current_admin_code().isdigit() else "text"
+)
 templates.env.globals["supported_locales"] = supported_locale_options
 templates.env.globals["i18n_catalogs"] = catalog_payload
 
@@ -217,63 +224,94 @@ async def demucs_karaoke_app(request: Request):
     return RedirectResponse(url=app_url("/queue"), status_code=302)
 
 
-@router.get("/login", response_class=HTMLResponse)
-async def login_page(request: Request, db: Session = Depends(get_db)):
-    """Login and identification page."""
+def _render_login(
+    request: Request,
+    db: Session,
+    *,
+    next_url: str | None = None,
+    error_key: str | None = None,
+    password_form_open: bool = False,
+    status_code: int = 200,
+    headers: dict[str, str] | None = None,
+) -> HTMLResponse:
     return templates.TemplateResponse(
         request,
         "login.html",
         {
             "request": request,
             "admin_configured": auth_service.count_admins(db) > 0,
-            "error": None,
+            "error": translate(resolve_locale(request), error_key) if error_key else None,
+            "next_url": safe_next_url(next_url),
+            "password_form_open": password_form_open,
         },
+        status_code=status_code,
+        headers=headers,
     )
+
+
+def _login_redirect(next_path: str) -> RedirectResponse:
+    """Send a guest to the login page and bring them back to ``next_path`` afterwards."""
+    query = urlencode({"next": app_url(next_path)})
+    return RedirectResponse(url=f"{app_url('/login')}?{query}", status_code=302)
+
+
+@router.get("/login", response_class=HTMLResponse)
+async def login_page(request: Request, next: str | None = None, db: Session = Depends(get_db)):
+    """Login and identification page."""
+    return _render_login(request, db, next_url=next)
 
 
 @router.post("/login")
 async def login_handler(
     request: Request,
     type: str = Form(...),
-    username: str = Form(...),
+    username: str | None = Form(None),
     password: str = Form(None),
+    code: str | None = Form(None),
+    next: str | None = Form(None),
     db: Session = Depends(get_db),
 ):
     """Handle login and identification."""
-    if type == "admin":
+    if type != "code" and username is None:
+        raise HTTPException(status_code=422, detail="Username is required")
+
+    if type in {"admin", "code"}:
+        uses_password = type == "admin"
         retry_after = login_attempt_limiter.reserve(
-            request.client.host if request.client else "unknown", username
+            request.client.host if request.client else "unknown",
+            username if uses_password else "join with admin code",
         )
         if retry_after or not _admin_login_slots.acquire(blocking=False):
-            return templates.TemplateResponse(
+            return _render_login(
                 request,
-                "login.html",
-                {
-                    "request": request,
-                    "admin_configured": auth_service.count_admins(db) > 0,
-                    "error": translate(resolve_locale(request), "login.too_many_attempts"),
-                },
+                db,
+                next_url=next,
+                error_key="login.too_many_attempts",
+                password_form_open=uses_password,
                 status_code=429,
                 headers={"Retry-After": str(retry_after or 1)},
             )
         try:
-            admin = await run_in_threadpool(auth_service.authenticate_admin, db, username, password)
+            if uses_password:
+                admin = await run_in_threadpool(auth_service.authenticate_admin, db, username, password)
+            elif is_valid_admin_code(code):
+                admin = await run_in_threadpool(auth_service.get_or_create_primary_admin, db)
+            else:
+                admin = None
         finally:
             _admin_login_slots.release()
         if admin is None:
-            return templates.TemplateResponse(
+            return _render_login(
                 request,
-                "login.html",
-                {
-                    "request": request,
-                    "admin_configured": auth_service.count_admins(db) > 0,
-                    "error": translate(resolve_locale(request), "login.invalid_admin"),
-                },
+                db,
+                next_url=next,
+                error_key="login.invalid_admin" if uses_password else "login.invalid_code",
+                password_form_open=uses_password,
                 status_code=401,
             )
 
         token, _ = auth_service.create_admin_session(db, admin)
-        response = RedirectResponse(url=app_url("/queue"), status_code=302)
+        response = RedirectResponse(url=safe_next_url(next), status_code=302)
         response.set_cookie(
             key=ADMIN_SESSION_COOKIE,
             value=token,
@@ -395,7 +433,7 @@ def _stage_qr_url(request: Request, configured: str | None) -> str:
 async def stage_page(request: Request, db: Session = Depends(get_db)):
     """Presentation-first stage player page."""
     if get_admin_user(request, db) is None:
-        return RedirectResponse(url=app_url("/login"), status_code=302)
+        return _login_redirect("/stage")
     current_item = queue_service.get_current_or_promote_next(db)
     queue_items = queue_service.get_queue(db)
     runtime_settings = runtime_settings_service.get_settings()
@@ -422,7 +460,7 @@ async def settings_page(request: Request, db: Session = Depends(get_db)):
         db, request.cookies.get(ADMIN_SESSION_COOKIE)
     )
     if admin is None:
-        return RedirectResponse(url=app_url("/login"), status_code=302)
+        return _login_redirect("/settings")
     return templates.TemplateResponse(
         request,
         "settings.html",
@@ -439,7 +477,7 @@ async def settings_page(request: Request, db: Session = Depends(get_db)):
 async def host_page(request: Request, db: Session = Depends(get_db)):
     """Admin control panel for running the party."""
     if get_admin_user(request, db) is None:
-        return RedirectResponse(url=app_url("/login"), status_code=302)
+        return _login_redirect("/host")
     return templates.TemplateResponse(
         request,
         "host.html",

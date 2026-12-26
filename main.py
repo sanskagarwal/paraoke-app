@@ -32,6 +32,7 @@ from routes import (
     tasks as task_routes,
     vocal_sync,
 )
+from services.admin_code import current_admin_code
 from services.media_library_sync_service import MediaLibrarySyncService
 from services.processing_task_service import processing_task_service, task_execution_coordinator
 from services.websocket_manager import manager as websocket_manager
@@ -100,6 +101,9 @@ async def lifespan(app: FastAPI):
     for task_id in recovered_task_ids:
         logger.info("Restarting interrupted processing task task_id=%s", task_id)
         task_execution_coordinator.start(task_id)
+
+    # party.sh reads this line to show the code; keep the wording in sync.
+    logger.info("Admin code: %s", current_admin_code())
 
     yield
     # Shutdown (cleanup if needed)

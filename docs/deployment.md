@@ -461,7 +461,10 @@ For unattended startup, use Task Scheduler or a service wrapper such as NSSM. St
 - Do not expose `/settings`, `/media`, or admin APIs directly to the public internet without a trusted reverse proxy and access policy.
 - If you expose `demucs_svc` beyond the LAN, set `DEMUCS_API_KEY` there and in the main app so
   remote requests carry `X-API-Key`.
-- Keep admin credentials out of environment files and logs.
+- Keep admin passwords out of environment files and logs.
+- The app logs an `Admin code` at every start. Anyone with it can join as admin, so treat the log
+  as private. The code changes at each restart; people who already joined stay signed in for 30 days.
+  Set `ADMIN_CODE` to use a fixed one, which is required with multiple app workers.
 - Do not log proxy credentials or full external tool payloads.
 - Keep `yt-dlp` current from `/settings` or with `uv pip install --upgrade yt-dlp`. When the
   application uses the `/settings` updater with a uv-managed project, it also updates the

@@ -675,7 +675,36 @@
                 {{ t('common.save') }}
             </button>
         </div>
+        {% if not is_admin %}
+        {# These controls belong to #admin-code-form below, because forms can't be nested. #}
+        <div class="mt-4 border-t border-outline-variant/20 pt-3">
+            <button id="admin-code-toggle" type="button" aria-expanded="false" aria-controls="admin-code-section" class="inline-flex min-h-10 items-center gap-2 text-sm font-bold text-on-surface-variant transition-colors hover:text-on-surface">
+                <span class="material-symbols-outlined text-base">admin_panel_settings</span>
+                {{ t('login.join_admin') }}
+            </button>
+            <div id="admin-code-section" class="mt-2 hidden">
+                <div class="flex gap-2">
+                    <input
+                        id="admin-code-input"
+                        form="admin-code-form"
+                        name="code"
+                        type="text"
+                        inputmode="{{ admin_code_inputmode() }}"
+                        autocomplete="one-time-code"
+                        required
+                        aria-label="{{ t('login.code') }}"
+                        aria-describedby="admin-code-message"
+                        placeholder="{{ t('login.code') }}"
+                        class="h-12 min-w-0 flex-1 rounded-xl border border-outline-variant/30 bg-surface-container-highest px-4 text-base font-semibold text-on-surface outline-none transition focus:border-primary/60 focus:ring-2 focus:ring-primary/20"
+                    />
+                    <button id="admin-code-submit" form="admin-code-form" type="submit" class="rounded-xl bg-surface-container-highest px-4 text-sm font-bold text-on-surface transition-all active:scale-95">{{ t('login.join') }}</button>
+                </div>
+                <p id="admin-code-message" class="mt-2 text-sm text-on-surface-variant" role="status">{{ t('login.code_hint') }}</p>
+            </div>
+        </div>
+        {% endif %}
     </form>
+    {% if not is_admin %}<form id="admin-code-form" class="hidden"></form>{% endif %}
 </div>
 
 <div id="reaction-bar" class="reaction-bar hidden" role="group" aria-label="{{ t('queue.reactions') }}">
@@ -791,7 +820,48 @@ function initializeSingerNamePrompt() {
     }
 }
 
+function initializeAdminCode() {
+    const form = document.getElementById('admin-code-form');
+    const toggle = document.getElementById('admin-code-toggle');
+    const section = document.getElementById('admin-code-section');
+    const input = document.getElementById('admin-code-input');
+    const button = document.getElementById('admin-code-submit');
+    const message = document.getElementById('admin-code-message');
+    if (!form || !toggle || !section || !input || !button || !message) return;
+
+    toggle.addEventListener('click', () => {
+        const isHidden = section.classList.toggle('hidden');
+        toggle.setAttribute('aria-expanded', String(!isHidden));
+        if (!isHidden) input.focus();
+    });
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        button.disabled = true;
+        let errorKey = 'login.code_failed';
+        try {
+            const response = await fetch(window.KaraokeURLs.appUrl('/login'), {
+                method: 'POST',
+                body: new URLSearchParams({ type: 'code', code: input.value }),
+            });
+            if (response.ok) {
+                saveSingerName(document.getElementById('singer-name-input')?.value || '');
+                window.location.reload();
+                return;
+            }
+            if (response.status === 401) errorKey = 'login.invalid_code';
+            if (response.status === 429) errorKey = 'login.too_many_attempts';
+        } catch (error) {
+            console.warn('Admin code login failed:', error);
+        }
+        message.textContent = window.KaraokeI18n.t(errorKey);
+        button.disabled = false;
+        input.select();
+    });
+}
+
 initializeSingerNamePrompt();
+initializeAdminCode();
 
 document.getElementById('clear-all-btn')?.addEventListener('click', function() {
     if (confirm(window.KaraokeI18n.t('queue.confirm_clear'))) {

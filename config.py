@@ -81,6 +81,8 @@ class Settings(BaseSettings):
     # Media paths
     media_path: Path = Path("/tmp/karaoke_media")
     cache_path: Path = Path("/tmp/karaoke_cache")
+    # Fixed "join as admin" code; empty means a new random one at every start.
+    admin_code: str | None = Field(default=None, validation_alias="ADMIN_CODE")
     processing_max_workers: int = Field(
         default=2,
         validation_alias="KARAOKE_PROCESSING_MAX_WORKERS",

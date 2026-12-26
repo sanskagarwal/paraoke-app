@@ -342,7 +342,7 @@ def test_stage_page_requires_admin(client):
     """Guest users should be redirected away from the stage page."""
     response = client.get("/stage", follow_redirects=False)
     assert response.status_code == 302
-    assert response.headers["location"] == "/login"
+    assert response.headers["location"] == "/login?next=%2Fstage"
 
 def test_stage_page_loads_for_admin(client):
     """Test stage page renders for a valid admin session."""
@@ -508,7 +508,7 @@ def test_settings_page_requires_admin(client):
     """Settings page should redirect non-admin guests to admin login."""
     response = client.get("/settings", follow_redirects=False)
     assert response.status_code == 302
-    assert response.headers["location"] == "/login"
+    assert response.headers["location"] == "/login?next=%2Fsettings"
 
 def test_settings_page_loads_for_admin(client):
     """Test settings page renders for a valid admin session."""
@@ -553,7 +553,7 @@ def test_host_page_requires_admin(client):
     """Host page redirects guests to admin login like other admin-only pages."""
     response = client.get("/host", follow_redirects=False)
     assert response.status_code == 302
-    assert response.headers["location"] == "/login"
+    assert response.headers["location"] == "/login?next=%2Fhost"
 
 
 def test_host_page_renders_sections_for_admin(client):
@@ -803,6 +803,72 @@ def test_admin_login_sets_db_backed_session_cookie(client):
     assert ADMIN_SESSION_COOKIE in response.cookies
     assert "httponly" in response.headers["set-cookie"].lower()
     assert "samesite=lax" in response.headers["set-cookie"].lower()
+
+def test_admin_code_signs_in_and_returns_to_requested_page(client, monkeypatch):
+    """The code works without any admin account and leads back to the stage."""
+    monkeypatch.setattr("services.admin_code._generated_code", "042137")
+
+    response = client.post(
+        "/login",
+        data={"type": "code", "code": " 042 137 ", "next": "/stage"},
+        follow_redirects=False,
+    )
+
+    assert response.status_code == 302
+    assert response.headers["location"] == "/stage"
+    assert "httponly" in response.headers["set-cookie"].lower()
+    assert client.get("/stage", follow_redirects=False).status_code == 200
+    assert 'id="admin-code-form"' not in client.get("/queue").text
+
+
+@pytest.mark.parametrize("code", ["000000", "", "é", None])
+def test_admin_code_rejects_wrong_codes(client, monkeypatch, code):
+    monkeypatch.setattr("services.admin_code._generated_code", "042137")
+    data = {"type": "code", "next": "/stage"} | ({} if code is None else {"code": code})
+
+    response = client.post("/login", data=data)
+
+    assert response.status_code == 401
+    assert ADMIN_SESSION_COOKIE not in response.cookies
+    assert "Wrong code" in response.text
+    assert 'name="next" value="/stage"' in response.text
+
+
+def test_admin_code_attempts_are_limited(client, monkeypatch):
+    """Even the right code is refused once a client has used up its attempts."""
+    monkeypatch.setattr("services.admin_code._generated_code", "042137")
+    for _ in range(10):
+        assert client.post("/login", data={"type": "code", "code": "1"}).status_code == 401
+
+    response = client.post("/login", data={"type": "code", "code": "042137"})
+
+    assert response.status_code == 429
+    assert ADMIN_SESSION_COOKIE not in response.cookies
+
+
+def test_fixed_admin_code_replaces_generated_one(client, monkeypatch):
+    monkeypatch.setattr("services.admin_code._generated_code", "042137")
+    monkeypatch.setattr(settings, "admin_code", "sangeet")
+
+    assert client.post("/login", data={"type": "code", "code": "042137"}).status_code == 401
+    response = client.post(
+        "/login", data={"type": "code", "code": "sangeet"}, follow_redirects=False
+    )
+    assert response.status_code == 302
+
+
+@pytest.mark.parametrize(
+    "next_url", ["https://evil.example", "//evil.example", "////evil.example", "/\\evil.example"]
+)
+def test_login_never_redirects_to_another_site(client, monkeypatch, next_url):
+    monkeypatch.setattr("services.admin_code._generated_code", "042137")
+    response = client.post(
+        "/login",
+        data={"type": "code", "code": "042137", "next": next_url},
+        follow_redirects=False,
+    )
+    assert response.headers["location"] == "/queue"
+
 
 def test_logout_deletes_admin_session(client):
     """Logout should remove the persisted admin session."""

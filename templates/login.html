@@ -61,27 +61,43 @@
             </div>
             {% endif %}
 
-            <form action="{{ app_url('/login') }}" method="POST" id="admin-form" class="space-y-6">
-                <input type="hidden" name="type" value="admin">
-                {% if admin_configured is sameas false %}
-                <p class="text-sm font-semibold text-on-surface-variant">
-                    {{ t('login.no_admin') }}
-                </p>
-                {% endif %}
-                <div class="space-y-4">
-                    <div class="relative">
-                        <label class="block text-[10px] uppercase font-bold tracking-[0.2em] text-primary/70 mb-2 ml-1">{{ t('login.username') }}</label>
-                        <input name="username" class="form-input placeholder:text-outline font-medium" type="text" required/>
-                    </div>
-                    <div class="relative">
-                        <label class="block text-[10px] uppercase font-bold tracking-[0.2em] text-primary/70 mb-2 ml-1">{{ t('login.password') }}</label>
-                        <input name="password" class="form-input placeholder:text-outline font-medium" type="password" required/>
-                    </div>
+            <form action="{{ app_url('/login') }}" method="POST" id="code-form" class="space-y-4">
+                <input type="hidden" name="type" value="code">
+                <input type="hidden" name="next" value="{{ next_url }}">
+                <div>
+                    <label for="admin-code" class="block text-[10px] uppercase font-bold tracking-[0.2em] text-primary/70 mb-2 ml-1">{{ t('login.code') }}</label>
+                    <input id="admin-code" name="code" class="form-input placeholder:text-outline font-medium" type="text" inputmode="{{ admin_code_inputmode() }}" autocomplete="one-time-code" required {% if not password_form_open %}autofocus{% endif %}/>
+                    <p class="mt-2 ml-1 text-sm text-on-surface-variant">{{ t('login.code_hint') }}</p>
                 </div>
                 <button type="submit" class="w-full py-3 rounded-2xl bg-tertiary-container text-on-tertiary-container font-login-headline font-black text-base uppercase tracking-widest active:scale-95 transition-transform hover:brightness-110">
-                    {{ t('login.access_control') }}
+                    {{ t('login.join_admin') }}
                 </button>
             </form>
+            <details class="mt-6"{% if password_form_open %} open{% endif %}>
+                <summary class="cursor-pointer text-center text-sm font-semibold text-on-surface-variant transition-colors hover:text-primary">{{ t('login.use_password') }}</summary>
+                <form action="{{ app_url('/login') }}" method="POST" id="admin-form" class="mt-5 space-y-6">
+                    <input type="hidden" name="type" value="admin">
+                    <input type="hidden" name="next" value="{{ next_url }}">
+                    {% if admin_configured is sameas false %}
+                    <p class="text-sm font-semibold text-on-surface-variant">
+                        {{ t('login.no_admin') }}
+                    </p>
+                    {% endif %}
+                    <div class="space-y-4">
+                        <div class="relative">
+                            <label class="block text-[10px] uppercase font-bold tracking-[0.2em] text-primary/70 mb-2 ml-1">{{ t('login.username') }}</label>
+                            <input name="username" class="form-input placeholder:text-outline font-medium" type="text" required/>
+                        </div>
+                        <div class="relative">
+                            <label class="block text-[10px] uppercase font-bold tracking-[0.2em] text-primary/70 mb-2 ml-1">{{ t('login.password') }}</label>
+                            <input name="password" class="form-input placeholder:text-outline font-medium" type="password" required/>
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full py-3 rounded-2xl bg-tertiary-container text-on-tertiary-container font-login-headline font-black text-base uppercase tracking-widest active:scale-95 transition-transform hover:brightness-110">
+                        {{ t('login.access_control') }}
+                    </button>
+                </form>
+            </details>
             <div class="mt-5 text-center">
                 <a href="{{ app_url('/queue') }}" class="text-sm font-semibold text-on-surface-variant transition-colors hover:text-primary">
                     {{ t('login.continue_guest') }}
