@@ -80,6 +80,12 @@ start() {
     nohup caffeinate -ism -w "$(cat "$RUN_DIR/app.pid")" >/dev/null 2>&1 &
     echo $! >"$RUN_DIR/caffeinate.pid"
 
+    if curl -fsS "http://127.0.0.1:$APP_PORT/health" 2>/dev/null | grep -q '"media"'; then
+        echo
+        echo "  ⚠ Songs drive is not connected, so nothing can play or be added."
+        echo "    Connect it, then run ./party.sh restart"
+    fi
+
     print_urls
 }
 

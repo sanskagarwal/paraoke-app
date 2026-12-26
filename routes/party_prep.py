@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from config import settings
 from routes.auth import require_admin_user
 from services.party_prep_service import party_prep_service
 
@@ -22,6 +23,7 @@ def get_party_prep(_admin=Depends(require_admin_user)):
 @router.post("/")
 async def start_party_prep(payload: PartyPrepStartRequest, _admin=Depends(require_admin_user)):
     """Start preparing songs (one per line) into the library."""
+    settings.ensure_media_path()
     try:
         return party_prep_service.start(payload.songs)
     except ValueError as exc:

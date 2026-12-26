@@ -439,6 +439,7 @@ def test_stage_qr_url_swaps_localhost_for_lan_address():
     with patch("routes.pages._lan_ip", return_value="192.168.1.50"):
         assert _stage_qr_url(fake_request("http://localhost:8000/stage"), "") == "http://192.168.1.50:8000/queue"
         assert _stage_qr_url(fake_request("http://localhost:8000/stage"), " https://k.test/queue ") == "https://k.test/queue"
+        assert _stage_qr_url(fake_request("http://Friday.local:8000/stage"), "") == "http://192.168.1.50:8000/queue"
         assert _stage_qr_url(fake_request("http://10.0.0.5:8000/stage"), None) == ""
     with patch("routes.pages._lan_ip", return_value=None):
         assert _stage_qr_url(fake_request("http://127.0.0.1:8000/stage"), "") == ""

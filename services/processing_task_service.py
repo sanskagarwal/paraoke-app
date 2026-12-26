@@ -22,7 +22,7 @@ from models import (
     QueueStatus,
     normalize_line_processing_settings,
 )
-from services.media_library_maintenance_service import MediaLibraryMaintenanceService
+from services.media_library_maintenance_service import MediaLibraryMaintenanceService, media_predates_task
 from services.processing_order import ordered_task_ids, ordered_unfinished_tasks
 from services.task_stream_service import task_stream_manager
 
@@ -855,7 +855,14 @@ class ProcessingTaskService:
                     )
                     .count()
                 )
-                if media_item.missing and remaining_queue_items == 0 and remaining_active_tasks == 0:
+                if (
+                    media_item.missing
+                    and remaining_queue_items == 0
+                    and remaining_active_tasks == 0
+                    # A song can be marked missing only because its drive was unplugged.
+                    and settings.media_unavailable_reason() is None
+                    and not media_predates_task(media_item, task)
+                ):
                     MediaLibraryMaintenanceService().delete_media_item(db, media_item_id)
                     deleted_media_item_id = media_item_id
 

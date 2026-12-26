@@ -223,6 +223,8 @@ async def add_to_queue(
     db: Session = Depends(get_db),
 ):
     """Add item to queue."""
+    # Songs live only on the media drive; without it every song would look missing and download again.
+    settings.ensure_media_path()
     is_admin = get_admin_user(request, db) is not None
     requester_name = _normalize_presence_value(
         decode_singer_cookie(request.cookies.get(SINGER_COOKIE)), max_length=40

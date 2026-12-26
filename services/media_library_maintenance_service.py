@@ -2,13 +2,14 @@
 import logging
 import shutil
 import zipfile
+from datetime import timedelta, timezone
 from io import BytesIO
 from pathlib import Path
 
 from sqlalchemy.orm import Session
 
 from config import settings
-from models import MediaItem, QueueItem, QueueStatus
+from models import MediaItem, ProcessingTask, QueueItem, QueueStatus
 from services.known_artists import known_artists
 from services.media_naming import build_media_stem, unlink_media_file
 from services.media_thumbnail_service import MediaThumbnailService
@@ -43,6 +44,16 @@ class MediaFileDeleteConflictError(ValueError):
 
 class MediaFileNotFoundError(ValueError):
     """Raised when a requested media file is not available."""
+
+
+def media_predates_task(media_item: MediaItem, task: ProcessingTask) -> bool:
+    """Whether the song was already in the library, so undoing the task must not delete its files."""
+    media_file = QueueService._media_url_to_file(media_item.media_path)
+    if media_file is None or not media_file.is_file():
+        return False
+    # Slack for exFAT's coarse timestamps.
+    task_started = task.created_at.replace(tzinfo=timezone.utc) - timedelta(seconds=5)
+    return media_file.stat().st_mtime < task_started.timestamp()
 
 
 class MediaLibraryMaintenanceService:

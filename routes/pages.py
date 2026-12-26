@@ -379,9 +379,10 @@ def _lan_ip() -> str | None:
 
 
 def _stage_qr_url(request: Request, configured: str | None) -> str:
-    """Phones cannot open a localhost QR, so swap in the LAN address when the stage runs locally."""
+    """Swap in the LAN address: phones cannot open localhost, and not all of them resolve .local names."""
     configured = (configured or "").strip()
-    if configured or (request.url.hostname or "") not in LOCAL_HOSTNAMES:
+    hostname = (request.url.hostname or "").lower()
+    if configured or not (hostname in LOCAL_HOSTNAMES or hostname.endswith(".local")):
         return configured
     address = _lan_ip()
     if not address:

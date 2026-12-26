@@ -18,6 +18,7 @@ from models import MediaItem, ProcessingTask, ProcessingTaskStatus, QueueItem
 from services.demucs_client import DemucsClient
 from services.download_prefetch import download_prefetcher
 from services.hinglish_service import romanize_indic
+from services.media_library_maintenance_service import media_predates_task
 from services.media_naming import build_media_stem, unlink_media_file
 from services.processing_task_service import processing_task_service, task_execution_coordinator
 from services.queue_service import QueueService
@@ -66,6 +67,8 @@ class KaraokeService:
         await processing_task_service.initialize_live_state(task)
         try:
             await self._raise_if_canceled(cancel_event, task.id)
+            # Fail before downloading anything when there is nowhere to keep it.
+            settings.ensure_media_path()
             await processing_task_service.emit_progress(
                 task.id,
                 queue_item_id=task.target_queue_item_id,
@@ -1468,9 +1471,12 @@ class KaraokeService:
             fallback=media_item.youtube_id or f"media-{media_item.id}",
         )
 
+        media_available = settings.media_unavailable_reason() is None
         preserve_durable_media = (
-            task.task_type in {"media_karaoke", "media_karaoke_align", "media_lyrics_align", "media_redo_lyrics"}
+            not media_available
+            or task.task_type in {"media_karaoke", "media_karaoke_align", "media_lyrics_align", "media_redo_lyrics"}
             or task.source_kind == "library_media"
+            or media_predates_task(media_item, task)
         )
         paths_to_remove = self._cached_task_paths(media_stem)
         self._remove_task_cache_dirs(task)
@@ -1498,7 +1504,8 @@ class KaraokeService:
             if media_file is not None:
                 MediaThumbnailService().remove_thumbnail_for_media_file(media_file)
 
-        if media_item.vocals_path:
+        # An unplugged drive says nothing about which files the song still has.
+        if media_available and media_item.vocals_path:
             vocals_file = QueueService._media_url_to_file(media_item.vocals_path)
             if vocals_file is not None and not vocals_file.exists():
                 media_item.vocals_path = None
@@ -1513,8 +1520,9 @@ class KaraokeService:
                 queue_item.status = "pending"
                 queue_item.error = None
 
-        current_media_file = QueueService._media_url_to_file(media_item.media_path)
-        media_item.missing = current_media_file is None or not current_media_file.exists()
+        if media_available:
+            current_media_file = QueueService._media_url_to_file(media_item.media_path)
+            media_item.missing = current_media_file is None or not current_media_file.exists()
         db.commit()
 
     def cleanup_successful_task(self, task: ProcessingTask) -> None:

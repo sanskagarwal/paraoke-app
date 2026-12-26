@@ -60,3 +60,7 @@ def test_unplugged_media_drive_is_reported_instead_of_scanned(monkeypatch):
     assert response.status_code == 503
     assert response.json() == {"detail": reason}
     assert scan_calls == []
+
+    response = client.post("/api/queue/", json={"youtube_id": "abcdefghijk", "title": "Song"})
+    assert response.status_code == 503
+    assert response.json() == {"detail": reason}

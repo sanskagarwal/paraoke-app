@@ -47,6 +47,8 @@ class DownloadPrefetcher:
         """Start fetching in the background; returns False when already fetched or full."""
         if not youtube_id or not settings.download_prefetch_enabled or youtube_block.remaining() > 0:
             return False
+        if settings.media_unavailable_reason():
+            return False
         with self._lock:
             if youtube_id in self._jobs:
                 return False

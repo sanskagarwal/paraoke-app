@@ -1506,6 +1506,76 @@ def test_alignment_cancel_cleanup_preserves_durable_media(db_session, tmp_path, 
         assert not (cache_root / root_name / "align-song.partial").exists()
 
 
+def _queued_library_song(db_session, media_root, monkeypatch):
+    """A song already in the library, queued again, with a task that did not create its files."""
+    monkeypatch.setattr(settings, "media_path", media_root)
+    media = MediaItem(
+        youtube_id="old-song",
+        title="Old Song",
+        file_stem="old-song",
+        media_path="/media/old-song.mp4",
+        vocals_path="/media/old-song.vocals.mp3",
+        missing=False,
+    )
+    db_session.add(media)
+    db_session.commit()
+    queue_item = QueueItem(media_id=media.id, position=1, requested_karaoke=True, status="pending")
+    db_session.add(queue_item)
+    db_session.commit()
+    task = ProcessingTask(
+        task_type="queue_prepare",
+        source_kind="youtube",
+        target_queue_item_id=queue_item.id,
+        target_media_item_id=media.id,
+        status=ProcessingTaskStatus.PENDING.value,
+        stage="queued",
+    )
+    db_session.add(task)
+    db_session.commit()
+    return media, task
+
+
+def test_canceling_a_queued_library_song_keeps_its_files(db_session, tmp_path, monkeypatch):
+    """Only files the task itself created may be deleted, even if the song was marked missing."""
+    import os
+
+    monkeypatch.setattr(settings, "cache_path", tmp_path / "cache")
+    files = [tmp_path / "old-song.mp4", tmp_path / "old-song.vocals.mp3"]
+    for path in files:
+        path.write_bytes(b"song")
+        os.utime(path, (1_700_000_000, 1_700_000_000))
+    media, task = _queued_library_song(db_session, tmp_path, monkeypatch)
+
+    asyncio.run(processing_task_service.cancel_task(db_session, task.id))
+    assert all(path.exists() for path in files)
+    assert media.missing is False
+
+    media.missing = True
+    db_session.commit()
+    result = asyncio.run(processing_task_service.delete_canceled_task(db_session, task.id))
+    assert result["deleted_media_item_id"] is None
+    assert all(path.exists() for path in files)
+
+
+def test_unplugged_drive_stops_tasks_before_downloading_and_keeps_song_links(db_session, tmp_path, monkeypatch):
+    """Without the drive nothing is downloaded, and canceling leaves the library record alone."""
+    monkeypatch.setattr(settings, "cache_path", tmp_path / "cache")
+    media, task = _queued_library_song(db_session, Path("/Volumes/paraoke-test-unplugged/media"), monkeypatch)
+    service = KaraokeService()
+    service._process_queue_task = AsyncMock()
+
+    asyncio.run(service.process_task(db_session, task.id))
+    db_session.refresh(task)
+    service._process_queue_task.assert_not_awaited()
+    assert task.status == ProcessingTaskStatus.FAILED.value
+    assert "is not connected" in task.last_error_summary
+
+    asyncio.run(processing_task_service.cancel_task(db_session, task.id))
+    db_session.refresh(media)
+    assert media.missing is False
+    assert media.vocals_path == "/media/old-song.vocals.mp3"
+
+
 def _auto_lyrics_fixture(db_session, tmp_path, monkeypatch, lyrics_json, *, redo=False, segments=None):
     media_root = tmp_path / "media"
     media_root.mkdir()
