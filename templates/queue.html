@@ -145,7 +145,7 @@
                     <div class="flex flex-col gap-3 pt-4">
                     <div class="flex items-center justify-between gap-3 px-1">
                         <span class="flex min-w-0 items-center gap-2 text-[11px] font-bold text-on-surface-variant sm:text-xs"><span class="xmas-toggle-icon" aria-hidden="true"></span><span class="truncate">{{ t('queue.xmas_decorations') }}</span></span>
-                        <button id="stage-remote-xmas-toggle" type="button" role="switch" aria-checked="true" class="xmas-switch" aria-label="{{ t('queue.xmas_decorations') }}" disabled><span class="xmas-switch__knob"></span></button>
+                        <button id="stage-remote-xmas-toggle" type="button" role="switch" aria-checked="{{ 'true' if xmas_theme else 'false' }}" class="xmas-switch" aria-label="{{ t('queue.xmas_decorations') }}" disabled><span class="xmas-switch__knob"></span></button>
                     </div>
                         <div class="flex items-center gap-2" role="group" aria-label="{{ t('queue.lyrics_look') }}">
                             <span class="shrink-0 text-[11px] font-black uppercase tracking-wider text-on-surface-variant">{{ t('queue.lyrics_look') }}</span>
@@ -727,9 +727,11 @@
     {% if not is_admin %}<form id="admin-code-form" class="hidden"></form>{% endif %}
 </div>
 
-<div id="reaction-bar" class="reaction-bar hidden" role="group" aria-label="{{ t('queue.reactions') }}">
-    {% for reaction in ["heart", "santa", "gift", "bell", "snowflake", "star", "snowman", "candy_cane"] %}
-    <button type="button" class="reaction-bar__btn" data-reaction="{{ reaction }}" aria-label="{{ t('queue.send_reaction') }}: {{ t('queue.reaction_' ~ reaction) }}" title="{{ t('queue.reaction_' ~ reaction) }}"></button>
+<div id="reaction-bar" class="reaction-bar hidden" data-set="{{ 'xmas' if xmas_theme else 'party' }}" role="group" aria-label="{{ t('queue.reactions') }}">
+    {% for set_name, reactions in reaction_sets.items() %}
+    {% for reaction in reactions %}
+    <button type="button" class="reaction-bar__btn reaction-bar__btn--{{ set_name }}" data-reaction="{{ reaction }}" aria-label="{{ t('queue.send_reaction') }}: {{ t('queue.reaction_' ~ reaction) }}" title="{{ t('queue.reaction_' ~ reaction) }}"></button>
+    {% endfor %}
     {% endfor %}
 </div>
 <div id="queue-toast" class="pointer-events-none fixed bottom-36 right-4 z-[70] flex max-w-[calc(100vw-2rem)] translate-y-3 items-center gap-3 rounded-lg border border-primary/30 bg-surface-container px-4 py-2 text-sm text-on-surface opacity-0 transition-all duration-200" role="status" aria-live="polite">
@@ -744,7 +746,7 @@
 <script>
     window.KARAOKE_STAGE_VOCALS_VOLUME_DEFAULT = {{ stage_vocals_volume_default | tojson }};
 </script>
-<script src="{{ static_asset_url('/static/xmas_icons.js') }}"></script>
+<script src="{{ static_asset_url('/static/reaction_icons.js') }}"></script>
 <script src="{{ static_asset_url('/static/guest-looks.js') }}"></script>
 {# Classic scripts sharing one global scope; main.js must stay last. #}
 {% for name in ["core", "add-song", "search", "queue-rows", "queue-list", "queue-swipe", "socket", "remote", "live-events", "history", "reactions", "now-playing", "shelves", "main"] %}

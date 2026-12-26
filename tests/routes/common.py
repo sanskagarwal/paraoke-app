@@ -111,6 +111,7 @@ def client():
         "tempo": 1.0,
         "lyrics_offset_ms": 0,
         "lyrics_offset_media_id": None,
+        "xmas_theme": True,
     }
     with patch("routes.media_library.task_execution_coordinator.start"):
         yield TestClient(app)

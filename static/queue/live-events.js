@@ -124,6 +124,8 @@ window.addEventListener('stage_state_update', (event) => {
 });
 
 function updateStageRemoteXmasUi() {
+    const reactionBar = document.getElementById('reaction-bar');
+    if (reactionBar) reactionBar.dataset.set = stageRemoteXmasTheme ? 'xmas' : 'party';
     const toggle = document.getElementById('stage-remote-xmas-toggle');
     if (!toggle) {
         return;
@@ -144,10 +146,10 @@ document.getElementById('stage-remote-xmas-toggle')?.addEventListener('click', (
 });
 
 document.querySelectorAll('.xmas-toggle-icon').forEach((element) => {
-    element.innerHTML = window.ParaokeXmasIcons?.get('star') || '';
+    element.innerHTML = window.ParaokeReactionIcons?.get('star') || '';
 });
 document.querySelectorAll('#reaction-bar [data-reaction]').forEach((button) => {
-    button.innerHTML = window.ParaokeXmasIcons?.get(button.dataset.reaction) || '';
+    button.innerHTML = window.ParaokeReactionIcons?.get(button.dataset.reaction) || '';
 });
 
 function formatClock(seconds) {

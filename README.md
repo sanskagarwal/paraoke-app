@@ -23,7 +23,7 @@ Built mainly for **Hindi songs with Hinglish (romanized) lyrics**, plus English.
 - **Better song picks:** searches prefer the version that matches the known song length and synced lyrics.
 - **Party prep:** paste a playlist or song list and get everything ready ahead of time.
 - **Host page:** see what's processing, retry failed songs and reset the party.
-- **Party extras:** emoji reactions on the TV, Surprise me, and an optional Christmas theme.
+- **Party extras:** reactions on the TV, an icon and colour for each guest, Surprise me, and a Christmas theme with its own reactions (on from 1 to 25 December, or switch it from the phone).
 - **External drive:** keep the song library on a USB drive, exFAT included.
 
 ## How it fits together

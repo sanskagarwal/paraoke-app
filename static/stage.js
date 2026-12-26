@@ -1169,7 +1169,7 @@ function updateNowPlayingMeta(item) {
     nowPlayingTitle.textContent = item.title || t("stage.lobby_title");
     const artist = item.artist || t("stage.lobby_artist");
     if (item.requested_by_name) {
-        const hat = window.ParaokeXmasIcons?.santaHat || "";
+        const hat = window.ParaokeReactionIcons?.santaHat || "";
         const badge = window.ParaokeGuestLooks.badge(item.requested_by_look)
             || '<span class="stage-singer__mic" aria-hidden="true">🎤 </span>';
         nowPlayingArtist.innerHTML = `${escapeHtml(artist)} · ${badge}<span class="stage-singer"><span class="stage-singer__hat" aria-hidden="true">${hat}</span>${escapeHtml(item.requested_by_name)}</span>`;
@@ -1335,7 +1335,7 @@ const STAGE_REACTION_MAX_ACTIVE = 30;
 const STAGE_REACTION_DURATION_MS = 4200;
 
 function spawnStageReaction(reaction, name, look) {
-    const icon = window.ParaokeXmasIcons?.get(reaction);
+    const icon = window.ParaokeReactionIcons?.get(reaction);
     if (!stageReactions || !icon) return;
     if (stageReactions.childElementCount >= STAGE_REACTION_MAX_ACTIVE) {
         stageReactions.firstElementChild?.remove();
@@ -1384,6 +1384,13 @@ const STAGE_REACTION_COLORS = {
     star: "#ffd84f",
     snowman: "#e8f4ff",
     candy_cane: "#ff6b8a",
+    fire: "#ff6b2c",
+    clap: "#ffcf9f",
+    laugh: "#ffd84f",
+    disco: "#b18cff",
+    mic: "#5ac8ff",
+    dhol: "#ff9f43",
+    fireworks: "#ff4d6d",
 };
 
 // Tap streak per sender: taps less than 1.2 s apart keep it going.
@@ -1425,7 +1432,7 @@ function spawnComboReaction(reaction, count) {
     const combo = document.createElement("div");
     combo.className = "stage-combo";
     combo.style.setProperty("--glow", STAGE_REACTION_COLORS[reaction] || "#ffffff");
-    combo.innerHTML = `<span class="stage-combo__icon">${window.ParaokeXmasIcons?.get(reaction) || ""}</span><span class="stage-combo__count">×${count}</span>`;
+    combo.innerHTML = `<span class="stage-combo__icon">${window.ParaokeReactionIcons?.get(reaction) || ""}</span><span class="stage-combo__count">×${count}</span>`;
     layer.appendChild(combo);
     spawnConfettiBurst(48, { bottom: "50%", pieces: 40 });
 }
@@ -1465,7 +1472,7 @@ function finishSongReactions() {
     const top = Object.entries(byReaction)
         .sort((a, b) => b[1] - a[1])
         .slice(0, 3)
-        .map(([reaction]) => `<span class="stage-summary__icon">${window.ParaokeXmasIcons?.get(reaction) || ""}</span>`)
+        .map(([reaction]) => `<span class="stage-summary__icon">${window.ParaokeReactionIcons?.get(reaction) || ""}</span>`)
         .join("");
     const layer = spawnEffectLayer("stage-effect-layer", 4600);
     const card = document.createElement("div");
@@ -1482,7 +1489,7 @@ function finishSongReactions() {
 }
 
 const stageEffects = document.getElementById("stage-effects");
-const STAGE_EFFECT_COOLDOWN_MS = { snowflake: 1500, gift: 1200, bell: 1800 };
+const STAGE_EFFECT_COOLDOWN_MS = { snowflake: 1500, gift: 1200, bell: 1800, disco: 2600, fireworks: 1800 };
 const stageEffectLastAt = {};
 
 function playReactionEffect(reaction, rightPct) {
@@ -1494,6 +1501,8 @@ function playReactionEffect(reaction, rightPct) {
     if (reaction === "snowflake") spawnSnowFlurry();
     else if (reaction === "gift") spawnConfettiBurst(rightPct);
     else if (reaction === "bell") ringStageBell();
+    else if (reaction === "disco") spawnDiscoGlow();
+    else if (reaction === "fireworks") spawnFireworks();
 }
 
 function spawnEffectLayer(className, lifetimeMs) {
@@ -1522,11 +1531,12 @@ function spawnSnowFlurry() {
 
 const STAGE_CONFETTI_COLORS = ["#ff4d5e", "#ffd84f", "#3ce36a", "#4fb7ff", "#ffffff", "#ff8ad8"];
 
-function spawnConfettiBurst(rightPct, { bottom = null, pieces = 48 } = {}) {
+function spawnConfettiBurst(rightPct, { bottom = null, pieces = 48, allDirections = false } = {}) {
     const layer = spawnEffectLayer("stage-effect-layer", 3000);
     for (let index = 0; index < pieces; index += 1) {
         const piece = document.createElement("span");
-        const angle = (-160 + Math.random() * 140) * (Math.PI / 180);
+        const degrees = allDirections ? Math.random() * 360 : -160 + Math.random() * 140;
+        const angle = degrees * (Math.PI / 180);
         const distance = 8 + Math.random() * 16;
         piece.className = "stage-confetti__piece";
         piece.style.right = `${rightPct + 2}%`;
@@ -1537,6 +1547,23 @@ function spawnConfettiBurst(rightPct, { bottom = null, pieces = 48 } = {}) {
         piece.style.setProperty("--rot", `${Math.round(Math.random() * 720 - 360)}deg`);
         piece.style.animationDelay = `${(Math.random() * 0.12).toFixed(2)}s`;
         layer.appendChild(piece);
+    }
+}
+
+function spawnDiscoGlow() {
+    const glow = spawnEffectLayer("stage-effect-layer stage-crowd-glow", 2600);
+    glow.style.setProperty("--glow", STAGE_REACTION_COLORS.disco);
+}
+
+function spawnFireworks() {
+    for (let index = 0; index < 3; index += 1) {
+        window.setTimeout(() => {
+            spawnConfettiBurst(10 + Math.random() * 75, {
+                bottom: `${55 + Math.random() * 30}%`,
+                pieces: 28,
+                allDirections: true,
+            });
+        }, index * 350);
     }
 }
 
@@ -3693,7 +3720,7 @@ currentPrimaryKind = mediaKindFromItem(INITIAL_CURRENT_ITEM);
 currentPrimarySrc = INITIAL_CURRENT_ITEM?.media_path || STAGE_LOBBY_MEDIA_URL;
 currentItem = INITIAL_CURRENT_ITEM;
 updateLyricsOffsetUi();
-applyStageTheme("xmas");
+applyStageTheme(stageLobby?.dataset.theme || "plain");
 updateLobbyQr();
 renderLobbyQueue([]);
 stageLobbyThemeBtn?.addEventListener("click", toggleStageTheme);

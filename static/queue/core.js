@@ -166,7 +166,7 @@ let modalConfigInitializing = false;
 let queueToastTimer = null;
 let queuePresenceUsers = [];
 let currentQueueState = [];
-let stageRemoteXmasTheme = true;
+let stageRemoteXmasTheme = document.getElementById('reaction-bar')?.dataset.set === 'xmas';
 let queueHistoryExpanded = false;
 let queueDragState = null;
 let queueDragPending = null;

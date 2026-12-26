@@ -508,6 +508,11 @@ input.settings-input-accent { color: #00f2ff; }
     transition: transform 120ms ease, background-color 120ms ease;
 }
 
+.reaction-bar[data-set="xmas"] .reaction-bar__btn--party,
+.reaction-bar[data-set="party"] .reaction-bar__btn--xmas {
+    display: none;
+}
+
 .reaction-bar__btn svg {
     width: 72%;
     height: 72%;

@@ -3,7 +3,7 @@ import asyncio
 import logging
 import math
 import time
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Any
 
 from fastapi import WebSocket
@@ -17,12 +17,21 @@ STAGE_TEMPO_MIN = 0.75
 STAGE_TEMPO_MAX = 1.25
 LYRICS_OFFSET_LIMIT_MS = 10000
 QUEUE_PROGRESS_INTERVAL_SECONDS = 5.0
-REACTION_IDS = frozenset({"heart", "santa", "gift", "bell", "snowflake", "star", "snowman", "candy_cane"})
+# The phone shows one set at a time, following the Christmas theme switch.
+XMAS_REACTIONS = ("heart", "santa", "gift", "bell", "snowflake", "star", "snowman", "candy_cane")
+PARTY_REACTIONS = ("heart", "fire", "clap", "laugh", "disco", "mic", "dhol", "fireworks")
+REACTION_IDS = frozenset(XMAS_REACTIONS + PARTY_REACTIONS)
 REACTION_RATE_LIMIT = 6
 REACTION_RATE_WINDOW_SECONDS = 3.0
 
 
 _UNSET = object()
+
+
+def is_christmas_season(day: date) -> bool:
+    """The Christmas theme starts switched on from 1 to 25 December."""
+    return day.month == 12 and day.day <= 25
+
 
 class ConnectionManager:
     """Manages WebSocket connections, queue events, and live queue presence."""
@@ -47,7 +56,7 @@ class ConnectionManager:
             "tempo": 1.0,
             "lyrics_offset_ms": 0,
             "lyrics_offset_media_id": None,
-            "xmas_theme": True,
+            "xmas_theme": is_christmas_season(date.today()),
             "duration": None,
             # Media time when the first lyric line starts (offset applied), reported by the stage.
             "lyrics_start": None,
@@ -731,7 +740,7 @@ class ConnectionManager:
                     "tempo": state["tempo"],
                     "lyrics_offset_ms": state["lyrics_offset_ms"],
                     "lyrics_offset_media_id": state["lyrics_offset_media_id"],
-                    "xmas_theme": state.get("xmas_theme", True),
+                    "xmas_theme": state["xmas_theme"],
                     "duration": state.get("duration"),
                     "lyrics_start": state.get("lyrics_start"),
                     "estimated_time": self.estimate_stage_time(),

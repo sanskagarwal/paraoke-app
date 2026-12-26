@@ -1,4 +1,10 @@
 from contextlib import contextmanager
+from datetime import date
+from pathlib import Path
+
+import pytest
+
+from services.websocket_manager import PARTY_REACTIONS, XMAS_REACTIONS, is_christmas_season
 
 from .common import *
 
@@ -1513,3 +1519,39 @@ def test_websocket_reactions_reach_stage_with_rate_limit(client):
         with connected_websocket(client, "queue") as other:
             other.send_json({"type": "reaction", "data": {"reaction": "bell"}})
             assert_event_fields(receive_non_ping(stage), "reaction", reaction="bell", name=None)
+
+
+@pytest.mark.parametrize(
+    "day, expected",
+    [("2026-11-30", False), ("2026-12-01", True), ("2026-12-25", True), ("2026-12-26", False)],
+)
+def test_christmas_theme_starts_on_only_until_christmas_day(day, expected):
+    """The default theme follows the calendar; the host can still switch it."""
+    assert is_christmas_season(date.fromisoformat(day)) is expected
+
+
+@pytest.mark.parametrize("xmas, shown", [(True, "xmas"), (False, "party")])
+def test_queue_page_opens_with_the_reactions_of_the_current_theme(client, monkeypatch, xmas, shown):
+    """Phones must not flash the wrong set before the live connection is up."""
+    monkeypatch.setitem(manager._stage_state, "xmas_theme", xmas)
+
+    page = client.get("/queue").text
+
+    assert f'data-set="{shown}"' in page
+    assert f'role="switch" aria-checked="{str(xmas).lower()}"' in page
+
+
+def test_every_reaction_has_an_icon_and_reaches_the_stage(client):
+    """Both reaction sets are accepted by the server and drawn by the shared icon file."""
+    icons = Path("static/reaction_icons.js").read_text()
+    for reaction in PARTY_REACTIONS + XMAS_REACTIONS:
+        assert f"        {reaction}: wrap(" in icons
+    with client.websocket_connect("/api/queue/ws") as sender:
+        with client.websocket_connect("/api/queue/ws") as stage:
+            stage.receive_json()
+            register_stage_websocket(stage, "stage-tv", "TV")
+            sender.send_json({"type": "reaction", "data": {"reaction": "dhol"}})
+            message = receive_non_ping(stage)
+            while message["type"] != "reaction":
+                message = receive_non_ping(stage)
+            assert message["data"]["reaction"] == "dhol"

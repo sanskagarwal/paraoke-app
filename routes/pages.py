@@ -48,7 +48,7 @@ from services.i18n_service import (
     supported_locale_options,
     translate,
 )
-from services.websocket_manager import manager
+from services.websocket_manager import PARTY_REACTIONS, XMAS_REACTIONS, manager
 from config import settings
 
 logger = logging.getLogger(__name__)
@@ -395,6 +395,8 @@ async def queue_page(request: Request, db: Session = Depends(get_db)):
             "guest_look": guest_look,
             "look_icons": LOOK_ICONS,
             "look_colors": LOOK_COLORS,
+            "xmas_theme": manager.get_stage_state()["xmas_theme"],
+            "reaction_sets": {"xmas": XMAS_REACTIONS, "party": PARTY_REACTIONS},
             "is_admin": is_admin,
             "can_edit_queue": is_admin or settings.queue_party_mode,
             "stage_vocals_volume_default": runtime_settings.stage_vocals_volume_default,
@@ -466,6 +468,7 @@ async def stage_page(request: Request, db: Session = Depends(get_db)):
             "queue": queue_items,
             "stage_qr_url": _stage_qr_url(request, runtime_settings.stage_qr_url),
             "stage_lobby_media_url": lobby_media_url,
+            "xmas_theme": manager.get_stage_state()["xmas_theme"],
             "stage_vocals_volume_default": runtime_settings.stage_vocals_volume_default,
             "ws_heartbeat_interval_seconds": settings.ws_heartbeat_interval,
         },
